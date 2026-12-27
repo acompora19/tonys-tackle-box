@@ -336,7 +336,7 @@ const COL_WORD = { natural: "natural color", flash: "flash", white: "white", bri
  * Returns {l, s, why} or null when the lure doesn't fit the species or the method.
  */
 export function score(l, c, sp, opts = {}) {
-  const how = opts.how || "any", st = opts.water === "stained", cover = opts.cover || "edge", tally = opts.tally || {};
+  const how = opts.how || "any", st = opts.water === "stained", cover = opts.cover || "edge", tally = opts.tally || {}, log = opts.log || [];
   if (l.tool || !l.sp.includes(sp)) return null;
   if (how !== "any" && !l.m.includes(how[0])) return null;
   let s = 0; const why = [];
@@ -394,7 +394,9 @@ export function score(l, c, sp, opts = {}) {
   if (sp === "w" && how !== "cast" && (l.t === "spoon" || l.t === "inline")) s -= 3;
   if (l.proven) { s += 1; why.push("your proven pike catcher"); }
   const n = tally[l.id] || 0;
-  if (n) { s += Math.min(2, n * 0.5); why.unshift("has caught " + n + " fish for you"); }
+  // Catches made in the same light and water color count extra, so the picks learn what works when.
+  const like = n ? Math.min(n, log.filter((e) => e.id === l.id && e.light === c.light && e.water === (st ? "stained" : "clear")).length) : 0;
+  if (n) { s += Math.min(2, n * 0.5) + Math.min(2, like * 0.75); why.unshift("has caught " + n + " fish for you" + (like ? ", " + like + " in conditions like these" : "")); }
   return { l, s, why: why.slice(0, 2) };
 }
 /** The top n lures for a species in these conditions, at most one of each lure type so the list is a real choice. */
@@ -402,6 +404,23 @@ export function picks(c, sp, n, opts = {}) {
   const all = LURES.map((l) => score(l, c, sp, opts)).filter(Boolean).sort((a, b) => b.s - a.s || a.l.id.localeCompare(b.l.id));
   const out = [], seen = new Set();
   for (const p of all) { if (seen.has(p.l.t)) continue; seen.add(p.l.t); out.push(p); if (out.length >= n) break; }
+  return out;
+}
+const FAMILY = { bright: "bright", natural: "natural", flash: "natural", white: "white", dark: "dark", any: "any" };
+/**
+ * Picks for two trolling lines that don't repeat each other. Line 1 is the top pick. Line 2 is the best bait of a different type and
+ * a different color family (and a different running depth when one scores close), so the two lines ask the fish two questions.
+ * The rest of the list follows as usual. Each of the first two carries line: 1 or 2.
+ */
+export function spreadPicks(c, sp, n, opts = {}) {
+  const all = LURES.map((l) => score(l, c, sp, { ...opts, how: "troll" })).filter(Boolean).sort((a, b) => b.s - a.s || a.l.id.localeCompare(b.l.id));
+  const a = all[0]; if (!a) return [];
+  const differs = (p) => p.l.t !== a.l.t && FAMILY[p.l.col] !== FAMILY[a.l.col] && p.s >= a.s - 4;
+  const look = all.find((p) => differs(p) && p.l.d !== a.l.d) || all.find(differs);
+  const b = look || all.find((p) => p.l.t !== a.l.t);   // nothing in another color scores close: at least run a different kind of bait
+  if (!b) return picks(c, sp, n, { ...opts, how: "troll" });
+  const out = [{ ...a, line: 1 }, { ...b, line: 2, why: [look ? "a different look from line 1" : "a different action from line 1", ...b.why].slice(0, 2) }], seen = new Set([a.l.t, b.l.t]);
+  for (const p of all) { if (out.length >= n) break; if (seen.has(p.l.t)) continue; seen.add(p.l.t); out.push(p); }
   return out;
 }
 /** One plain sentence on how to fish this block. */
@@ -421,6 +440,64 @@ export function planLine(c, sp, opts = {}) {
 export function cleanTally(o) {
   const out = {};
   if (o && typeof o === "object") for (const l of LURES) { const v = o[l.id]; if (Number.isInteger(v) && v > 0 && v < 10000) out[l.id] = v; }
+  return out;
+}
+
+/** The catch log: one entry per fish, with the conditions it was caught in. Newest last, at most 500 kept. */
+export function cleanLog(a) {
+  const ids = new Set(LURES.map((l) => l.id)), ok = (v, set) => (set.includes(v) ? v : null);
+  if (!Array.isArray(a)) return [];
+  return a.filter((e) => e && typeof e === "object" && ids.has(e.id) && Number.isFinite(e.t)).slice(-500).map((e) => ({
+    id: e.id, t: e.t, sp: ok(e.sp, ["p", "w"]), light: ok(e.light, ["bright", "mid", "low"]), water: ok(e.water, ["clear", "stained"]),
+    sky: ok(e.sky, ["sunny", "mixed", "overcast", "rain"]), wind: ok(e.wind, ["calm", "light", "breezy", "strong"]), trend: ok(e.trend, ["steady", "falling", "rising"]),
+    lake: typeof e.lake === "string" ? e.lake.slice(0, 60) : "" }));
+}
+/** A new log entry for a fish caught on a lure in conditions c (a block), or with no conditions known. */
+export function logEntry(id, t, c, water, sp, lake) {
+  return cleanLog([{ id, t, sp, light: c && c.light, water, sky: c && c.sky, wind: c && c.wind, trend: c && c.trend, lake }])[0] || null;
+}
+
+/* ---------- Tony's lakes ---------- */
+// The Wawa, Ontario area. A forecast covers a few miles around its point, so one spot serves the lakes close to it.
+// Coordinates: the town of Wawa; the Obatanga Provincial Park entrance on Highway 17 (Knife Lake and Obatanga Lake are in the park);
+// Wabatongushi Lake. Other lakes are added in the app by town name, by latitude and longitude, or from the phone's location.
+export const LAKES = [
+  { name: "Wawa area", near: "Wawa Lake, Magpie", lat: 47.99, lon: -84.77, tz: "America/Toronto" },
+  { name: "Obatanga Park", near: "Knife Lake, Obatanga Lake", lat: 48.34, lon: -85.05, tz: "America/Toronto" },
+  { name: "Wabatongushi Lake", near: "", lat: 48.44, lon: -84.21, tz: "America/Toronto" },
+];
+
+/* ---------- before the trip ---------- */
+// g: fix (gear that needs work, from the lure notes), buy, pack, phone. lure: the lure the job is about, if any.
+export const PREP_GROUPS = [["fix", "Fix before you go"], ["buy", "Still to buy"], ["pack", "Pack"], ["know", "Know before you go"], ["phone", "On the phone"]];
+export const PREP = [
+  { id: "fix-wc-hook", g: "fix", t: "Replace the rusty hook on the white and chartreuse spinnerbait.", lure: "wc-sb" },
+  { id: "fix-orange-spoon", g: "fix", t: "Clean the rust off the plain side of the orange and nickel spoon and check its hook.", lure: "orange-spoon" },
+  { id: "fix-big-willow", g: "fix", t: "Check the wire and the hook on the big willow-blade spinnerbait. It's tarnished.", lure: "big-willow" },
+  { id: "fix-snaps", g: "fix", t: "Close every snap on the 12-inch leaders. Set aside any that don't close firmly.", lure: "leaders12" },
+  { id: "fix-kinks", g: "fix", t: "Run your fingers down each 36-inch steel leader. Throw out any with a kink.", lure: "leaders" },
+  { id: "fix-hookbox", g: "fix", t: "Print the hook box and move the spare hooks into it.", lure: "hooks" },
+  { id: "buy-titanium", g: "buy", t: "Titanium leaders, heavier than the steel ones." },
+  { id: "buy-line", g: "buy", t: "Line." },
+  { id: "buy-rod", g: "buy", t: "The heavy rod for the big baits." },
+  { id: "buy-grandma", g: "buy", t: "Grandma 9-inch (optional)." },
+  { id: "pack-boxes", g: "pack", t: "Pike 1, Pike 2, Walleye 1 and Walleye 2." },
+  { id: "pack-big", g: "pack", t: "The big baits and the soft plastics." },
+  { id: "pack-bag", g: "pack", t: "The rig bag: harnesses, snap weights, both kinds of leaders, swivels." },
+  { id: "pack-ball", g: "pack", t: "The measuring ball for Liar's Ruler." },
+  { id: "pack-crawlers", g: "pack", t: "Nightcrawlers for the harnesses. Buy them near the lake." },
+  { id: "know-rules", g: "know", t: "Read the Ontario fishing rules for your zone, including the bait and hook rules." },
+  { id: "know-leaders", g: "know", t: "The 36-inch steel leaders show no pound rating. Test one by hand, or keep them off the biggest baits.", lure: "leaders" },
+  { id: "phone-home", g: "phone", t: "Add this app to the Home Screen and open it from there once with signal." },
+  { id: "phone-forecast", g: "phone", t: "Tap Update forecast in town before you lose signal. It saves every lake." },
+  { id: "phone-airplane", g: "phone", t: "Turn on airplane mode and open the app once, to prove it works with no signal." },
+];
+/** What's ticked off and any items added by hand, as read back from the phone. */
+export function cleanPrep(o) {
+  const ids = new Set(PREP.map((p) => p.id)), out = { done: {}, mine: [] };
+  if (!o || typeof o !== "object") return out;
+  if (Array.isArray(o.mine)) for (const m of o.mine.slice(0, 40)) if (m && typeof m.t === "string" && m.t.trim() && /^m\d{1,15}$/.test(m.id)) { out.mine.push({ id: m.id, t: m.t.replace(/\s+/g, " ").trim().slice(0, 120) }); ids.add(m.id); }
+  if (o.done && typeof o.done === "object") for (const k of Object.keys(o.done)) if (ids.has(k) && o.done[k] === true) out.done[k] = true;
   return out;
 }
 

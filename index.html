@@ -109,7 +109,7 @@ details.loc summary{cursor:pointer;font-weight:600}
 .loc-list button{text-align:left;border:1px solid var(--rule);background:var(--canvas);border-radius:4px;padding:9px 10px;min-height:44px}
 .block{display:flex;flex-direction:column;gap:10px}
 .block-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.block-head h3{font-size:23px}
+.block-head h3{font-size:25px}
 .block-head .time{font-family:var(--font-label);font-size:.8rem;color:var(--muted);white-space:nowrap}
 .best,.nowtag{border-radius:3px;padding:1px 7px;font-family:var(--font-label);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-left:6px;vertical-align:middle}
 .best{background:var(--ok);color:var(--paper)}
@@ -121,7 +121,32 @@ details.loc summary{cursor:pointer;font-weight:600}
 .picks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .art-tile{display:flex;align-items:center;background:var(--sunk);border-radius:4px;color:var(--ink);overflow:hidden}
 .art{display:block;width:100%;height:auto}
-.pick{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;width:100%;text-align:left;background:var(--canvas);border:1px solid var(--rule);border-radius:4px;padding:8px 10px}
+.picks li{background:var(--canvas);border:1px solid var(--rule);border-radius:4px}
+.pick{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:8px 10px 6px}
+.pick-acts{display:flex;align-items:center;gap:10px;padding:0 10px 8px}
+button.tag{border:0;min-height:34px;padding:6px 10px;font-size:.74rem}
+.caught{margin-left:auto;border:1px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:999px;padding:6px 13px;font-weight:600;font-size:14px;min-height:38px;white-space:nowrap}
+.lineno{display:inline-block;font-family:var(--font-label);font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:var(--ink);color:var(--paper);border-radius:3px;padding:1px 6px;margin-right:6px;vertical-align:2px}
+.lakes{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.lakes .chip{white-space:nowrap}
+details.prefs summary{display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer;list-style:none;min-height:40px}
+details.prefs summary::-webkit-details-marker{display:none}
+.prefs .sum{font-size:15px;font-weight:600;line-height:1.3}
+.chg{font-family:var(--font-label);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--ink);border-radius:4px;padding:6px 8px;white-space:nowrap}
+.prefs[open] .chg{background:var(--ink);color:var(--paper)}
+.prefs .setup{margin-top:12px}
+.rest{padding:0;overflow:hidden}
+.rest h3{font-family:var(--font-label);font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 14px 8px}
+.blockrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--rule);padding:10px 14px;min-height:60px;color:inherit}
+.blockrow b{font-family:var(--font-display);font-weight:400;font-size:20px}
+.blockrow .time{font-family:var(--font-label);font-size:.76rem;color:var(--muted);margin-left:8px;white-space:nowrap}
+.blockrow .rowcond{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.blockrow.past{opacity:.6}
+.mini{display:flex;gap:4px}
+.mini .art-tile{width:62px}
+.first h2{font-size:24px}
+.slot.flash{outline:3px solid var(--accent);outline-offset:-3px}
+.toast button{margin-left:12px;border:1px solid currentColor;background:none;color:inherit;border-radius:4px;padding:4px 12px;font-weight:600;min-height:36px}
 .pick img.ph{width:72px;height:54px;object-fit:cover;border-radius:3px;display:block}
 .pick .sw{width:72px;height:54px}
 .pick b{display:block;font-size:16px;line-height:1.25;font-weight:600}
@@ -129,32 +154,37 @@ details.loc summary{cursor:pointer;font-weight:600}
 .pick .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
 </style>
 <section class="view" id="view-today">
+  <div class="card setup first" id="firstRun" hidden></div>
   <div class="card wx">
     <div class="wx-head">
-      <div><h2>Lures for the day</h2><p class="wx-status" id="wxStatus"></p></div>
+      <div><h2 id="lakeName">Lures for the day</h2><p class="wx-status" id="wxStatus"></p></div>
       <button class="btn" id="wxUpdate" type="button">Update forecast</button>
     </div>
-    <div class="chips" role="group" aria-label="Where the conditions come from" id="modeChips"></div>
-    <div class="days" id="dayChips" role="group" aria-label="Day"></div>
-    <div id="eyePanel" class="setup" hidden></div>
+    <div class="lakes" id="lakeChips" role="group" aria-label="Lake"></div>
     <details class="loc" id="locBox">
-      <summary id="locSum">Fishing spot</summary>
-      <div class="loc-row"><input id="place" type="search" placeholder="Town name, or 47.99, -84.77" aria-label="Town name or latitude and longitude" autocomplete="off"><button class="btn ghost" id="locFind" type="button">Find</button></div>
-      <div class="loc-row"><button class="btn ghost" id="locHere" type="button">Use where I am now</button></div>
+      <summary id="locSum">Add or remove a lake</summary>
+      <div class="loc-row"><input id="place" type="search" placeholder="Nearest town, or 47.99, -84.77" aria-label="Town name or latitude and longitude" autocomplete="off"><button class="btn ghost" id="locFind" type="button">Find</button></div>
+      <div class="loc-row"><input id="lakeNameIn" type="text" maxlength="40" placeholder="Name it (optional), like Knife Lake" aria-label="Name for this lake" autocomplete="off"><button class="btn ghost" id="locHere" type="button">Use where I am</button></div>
       <div class="loc-list" id="locList"></div>
       <p class="note" id="locMsg" style="margin-top:8px"></p>
+      <div class="loc-list" id="lakeRemove"></div>
     </details>
-  </div>
-
-  <div class="card setup">
-    <div><p class="lbl">Fishing for</p><div class="chips" id="targetChips" role="group" aria-label="Fishing for"></div></div>
-    <div><p class="lbl">How</p><div class="chips" id="howChips" role="group" aria-label="How you are fishing"></div></div>
-    <div><p class="lbl">Water</p><div class="chips" id="waterChips" role="group" aria-label="Water color"></div></div>
-    <div><p class="lbl">Where</p><div class="chips" id="coverChips" role="group" aria-label="Kind of spot"></div></div>
+    <details class="prefs" id="prefBox">
+      <summary><span class="sum" id="prefSum"></span><span class="chg">Change</span></summary>
+      <div class="setup">
+        <div><p class="lbl">Fishing for</p><div class="chips" id="targetChips" role="group" aria-label="Fishing for"></div></div>
+        <div><p class="lbl">How</p><div class="chips" id="howChips" role="group" aria-label="How you are fishing"></div></div>
+        <div><p class="lbl">Water at this lake</p><div class="chips" id="waterChips" role="group" aria-label="Water color"></div></div>
+        <div><p class="lbl">Where</p><div class="chips" id="coverChips" role="group" aria-label="Kind of spot"></div></div>
+        <div><p class="lbl">Conditions</p><div class="chips" role="group" aria-label="Where the conditions come from" id="modeChips"></div></div>
+      </div>
+    </details>
+    <div class="days" id="dayChips" role="group" aria-label="Day"></div>
+    <div id="eyePanel" class="setup" hidden></div>
   </div>
 
   <div id="blocks" class="view"></div>
-  <p class="note">The picks follow common pike and walleye rules of thumb, matched to your own lures. They're a place to start. Count your fish on each lure and the ones that produce move up.</p>
+  <p class="note">The picks follow common pike and walleye rules of thumb, matched to your own lures. They're a place to start. Tap Caught one each time a lure produces, and it moves up in weather like that.</p>
 </section>
 
 <style>
@@ -206,6 +236,19 @@ th{font-family:var(--font-label);font-size:.72rem;text-transform:uppercase;lette
 td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .foot{display:grid;gap:8px}
 .foot .row{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<section class="view" id="view-prep" hidden>
+  <div class="card"><h2 style="font-size:24px">Before the trip</h2><p class="note" id="prepSum" style="margin-top:4px"></p></div>
+  <div id="prepList" class="view"></div>
+</section>
+<style>
+.todo{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--rule)}
+.todo:first-of-type{border-top:0}
+.todo label{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;cursor:pointer}
+.todo input[type=checkbox]{width:24px;height:24px;margin:1px 0 0;accent-color:var(--accent)}
+.todo.done label span{text-decoration:line-through;color:var(--muted)}
+.see{border:1px solid var(--rule);background:var(--canvas);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:14px;min-height:34px;white-space:nowrap}
+.prepgroup h3{font-size:21px;margin-bottom:4px}
 </style>
 <section class="view" id="view-cheats" hidden>
   <div class="card cheat">
@@ -259,17 +302,6 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
       <li>Retie the braid-to-leader knot each morning and after any big fish.</li>
     </ul>
   </div>
-  <div class="card cheat">
-    <h2>Before the trip</h2>
-    <ul>
-      <li>Clean the rust off the plain side of the orange spoon in Pike 1 and check its hook.</li>
-      <li>Find and replace the rusty hook in the spinnerbaits in Pike 2.</li>
-      <li>The 36-inch steel leaders have no pound rating on the bag. Test one by hand or buy rated ones for the big baits.</li>
-      <li>Read the Ontario fishing rules for your zone, including bait and hook rules.</li>
-      <li>Open this app from the Home Screen once with service at camp, and tap Update forecast, so the week is saved on the phone.</li>
-    </ul>
-  </div>
-
   <div class="card foot">
     <h2 style="font-size:23px">This app on your phone</h2>
     <p id="offlineState" class="note"></p>
@@ -284,7 +316,8 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <nav class="nav" aria-label="Sections">
   <a href="#today" data-tab="today">Today</a>
   <a href="#boxes" data-tab="boxes">Boxes</a>
-  <a href="#cheats" data-tab="cheats">Cheat sheet</a>
+  <a href="#prep" data-tab="prep">Trip list</a>
+  <a href="#cheats" data-tab="cheats">Tips</a>
 </nav>
 
 <style>
@@ -316,13 +349,13 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, planLine, cleanTally, samplePack, SAMPLE_LABELS } from "./tackle-core.js";
+import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, LAKES, PREP, PREP_GROUPS, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, SAMPLE_LABELS } from "./tackle-core.js";
 import { HOUR, MIN, forecastUrl, geocodeUrl, packForecast, validPack, spotKey, cleanSpot, placeToSpot, parseLatLon } from "./weather-core.js";
 import { HOT, PH } from "./photos.js";
 import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v2";
+const VERSION = "ttb-v3";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);
@@ -334,12 +367,22 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ---------- saved on this phone (keys start with ttb. so the other apps at this address are left alone) ---------- */
-const DEFAULTS = { target: "both", how: "troll", water: "clear", cover: "edge", mode: "forecast", view: "drawn", eye: { sky: "mixed", wind: "light", trend: "steady", time: "day" }, lids: {}, spot: null };
+const DEFAULTS = { target: "both", how: "troll", water: "clear", cover: "edge", mode: "forecast", view: "drawn", eye: { sky: "mixed", wind: "light", trend: "steady", time: "day" }, lids: {}, spot: null, spots: [], lakeWater: {}, setup: false };
 const P = { ...DEFAULTS, ...store.get("ttb.prefs", {}) };
 P.eye = { ...DEFAULTS.eye, ...(P.eye || {}) }; if (P.view !== "photo") P.view = "drawn"; P.lids = P.lids && typeof P.lids === "object" ? P.lids : {}; P.spot = cleanSpot(P.spot);
+const keyOf = (s) => spotKey(s);
+P.spots = (Array.isArray(P.spots) ? P.spots : []).map(cleanSpot).filter(Boolean);
+if (P.spot && !P.spots.some((s) => keyOf(s) === keyOf(P.spot))) P.spots.unshift(P.spot);
+P.spots = P.spots.filter((s, i, a) => a.findIndex((x) => keyOf(x) === keyOf(s)) === i).slice(0, 8);
+P.lakeWater = P.lakeWater && typeof P.lakeWater === "object" ? P.lakeWater : {};
+P.setup = P.setup === true;
 let tally = cleanTally(store.get("ttb.tally", {}));
-const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [] };
+let log = cleanLog(store.get("ttb.log", []));
+let prep = cleanPrep(store.get("ttb.prep", null));
+// block: which part of the day is opened up. hero: the conditions shown in it. cond: the conditions right now, if a forecast covers now.
+const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [], block: null, hero: null, cond: null, jump: null, fr: null };
 const savePrefs = () => store.set("ttb.prefs", P);
+const saveCatches = () => { store.set("ttb.tally", tally); store.set("ttb.log", log); };
 // Liar's Ruler lives at the same address, so its saved spot and forecast can be read here. Nothing of its is ever changed.
 function rulerSpot() { const s = store.get("lr.settings", null); return s && typeof s === "object" ? cleanSpot(s.spot) : null; }
 const spot = () => P.spot || rulerSpot();
@@ -347,19 +390,24 @@ function wxRead(k) { const c = store.get(k, null); return c && validPack(c.pack)
 /** The freshest saved forecast for a spot, whether this app or Liar's Ruler fetched it. */
 function wxLoad(s) {
   if (!s) return null;
-  const key = spotKey(s), a = wxRead("ttb.wx." + key), b = wxRead("lr.wx." + key);
+  const key = keyOf(s), a = wxRead("ttb.wx." + key), b = wxRead("lr.wx." + key);
   return a && b ? (a.fetched >= b.fetched ? a : b) : a || b;
 }
+/** Keeps one forecast for each saved lake and drops any for lakes that were removed. */
 function wxSave(s, pack, fetched) {
-  const key = "ttb.wx." + spotKey(s);
-  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("ttb.wx.") && k !== key) localStorage.removeItem(k); } } catch {}
+  const key = "ttb.wx." + keyOf(s), keep = new Set(P.spots.map((x) => "ttb.wx." + keyOf(x)).concat(key));
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("ttb.wx.") && !keep.has(k)) localStorage.removeItem(k); } } catch {}
   return store.set(key, { pack, fetched });
 }
 // Liar's Ruler can offer these as a "which lure?" list on a measured fish.
 store.set("ttb.lures", LURES.filter((l) => !l.tool).map((l) => ({ id: l.id, n: l.n, box: l.box })));
 
 let toastT = 0;
-function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+function toast(msg, undo) {
+  const t = $("toast"); t.textContent = msg;
+  if (undo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.onclick = () => { t.hidden = true; undo(); }; t.appendChild(b); }
+  t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, undo ? 6500 : 3200);
+}
 
 /* ---------- forecast ---------- */
 const SAMPLE = LIVE ? null : { pack: samplePack(Date.now()), fetched: Date.now(), sample: true };
@@ -369,23 +417,28 @@ function ago(t) {
   const m = Math.max(0, Math.round((Date.now() - t) / MIN));
   return m < 2 ? "just now" : m < 90 ? m + " minutes ago" : m < 36 * 60 ? Math.round(m / 60) + " hours ago" : Math.round(m / 1440) + " days ago";
 }
+async function fetchSpot(s) {
+  let r = await fetch(forecastUrl(s));
+  if (r.status === 400) r = await fetch(forecastUrl(s, false));
+  if (!r.ok) throw new Error("weather " + r.status);
+  const pack = packForecast(await r.json());
+  if (!pack) throw new Error("not a forecast");
+  wxSave(s, pack, Date.now());
+}
+const fresh = (s, ms) => { const c = wxLoad(s); return !!c && Date.now() - c.fetched < ms; };
+/** Fetches the lake on screen, then every other saved lake whose forecast is more than half an hour old. */
 async function refresh(quiet) {
   const s = spot();
   if (!LIVE) { if (!quiet) toast("This preview can't reach the weather. The installed app can."); return false; }
-  if (!s) { if (!quiet) { $("locBox").open = true; toast("Pick a fishing spot first."); } return false; }
+  if (!s) { if (!quiet) { $("locBox").open = true; toast("Pick a lake first."); } return false; }
   if (ui.busy) return false;
   if (navigator.onLine === false) { if (!quiet) toast("No signal right now. The saved forecast is still here."); return false; }
   ui.busy = true; const b = $("wxUpdate"); b.disabled = true; b.textContent = "Updating…";
   let ok = false;
-  try {
-    let r = await fetch(forecastUrl(s));
-    if (r.status === 400) r = await fetch(forecastUrl(s, false));
-    if (!r.ok) throw new Error("weather " + r.status);
-    const pack = packForecast(await r.json());
-    if (!pack) throw new Error("not a forecast");
-    wxSave(s, pack, Date.now()); ok = true; ui.day = 0;
-    if (!quiet) toast("Forecast saved on this phone.");
-  } catch { if (!quiet) toast("Couldn't reach the weather. The saved forecast is still here."); }
+  try { await fetchSpot(s); ok = true; ui.day = 0; ui.block = null; } catch {}
+  if (ok) { renderToday(); for (const o of P.spots) { if (keyOf(o) === keyOf(s) || fresh(o, 30 * MIN)) continue; try { await fetchSpot(o); } catch {} } }
+  const have = P.spots.filter((o) => fresh(o, HOUR)).length;
+  if (!quiet) toast(!ok ? "Couldn't reach the weather. The saved forecast is still here." : P.spots.length > 1 ? `Forecast saved for ${have} of ${P.spots.length} lakes.` : "Forecast saved on this phone.");
   ui.busy = false; b.disabled = false; b.textContent = "Update forecast";
   renderToday(); paintSaved();
   return ok;
@@ -407,61 +460,136 @@ const EYESETS = {
 };
 function chips(el, key) {
   el.innerHTML = CHIPSETS[key].map(([v, t]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${v === P[key]}">${t}</button>`).join("");
-  el.onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; P[key] = b.dataset.v; savePrefs(); renderToday(); };
+  el.onclick = (e) => {
+    const b = e.target.closest(".chip"); if (!b) return; P[key] = b.dataset.v;
+    if (key === "water" && spot()) P.lakeWater[keyOf(spot())] = P.water;   // water color is remembered for each lake
+    savePrefs(); renderToday();
+  };
 }
+const wordFor = (key) => (CHIPSETS[key].find(([v]) => v === P[key]) || ["", ""])[1];
 const boxOf = (l) => BOXES.find((b) => b.id === l.box);
 const tagFor = (l) => { const b = boxOf(l); return `<span class="tag ${b.id}">${esc(b.name)}</span>`; };
 const fishN = (l) => { const n = tally[l.id] || 0; return n ? `<span class="fishn">${n} fish</span>` : ""; };
 const art = (l) => `<span class="art-tile">${lureSvg(l)}</span>`;
 const photo = (l) => (PH.has(l.id) ? `<img class="ph" src="thumbs/${l.id}.jpg" alt="" loading="lazy">` : "");
 const pic = (l) => (P.view === "photo" && PH.has(l.id) ? photo(l) : art(l));
-const opts = () => ({ how: P.how, water: P.water, cover: P.cover, tally });
+const opts = () => ({ how: P.how, water: P.water, cover: P.cover, tally, log });
+// Trolling gets a two-line spread. Everything else gets the plain top picks.
+const pickList = (c, sp, n) => (P.how === "troll" ? spreadPicks(c, sp, n, opts()) : picks(c, sp, n, opts()));
 function clock(t, off) { const d = new Date(t + off * 1000), h = d.getUTCHours(), m = d.getUTCMinutes(); return ((h + 11) % 12) + 1 + (m ? ":" + String(m).padStart(2, "0") : "") + (h >= 12 ? " pm" : " am"); }
 function dayLabel(t, off, i) { const d = new Date(t + off * 1000 + 12 * HOUR); return (i === 0 ? "Today, " : "") + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
-function pickHtml(p) {
-  const l = p.l;
-  return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span><span class="meta">${tagFor(l)}${fishN(l)}</span></span></button></li>`;
+function pickHtml(p, sp) {
+  const l = p.l, b = boxOf(l);
+  return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${p.line ? `<span class="lineno">Line ${p.line}</span>` : ""}${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span></span></button>
+    <div class="pick-acts"><button type="button" class="tag ${b.id}" data-goto="${l.id}" aria-label="Show it in ${esc(b.name)}">${esc(b.name)} ›</button>${fishN(l)}<button type="button" class="caught" data-caught="${l.id}" data-sp="${sp}" aria-label="Caught one on ${esc(l.n)}">+ Caught one</button></div></li>`;
 }
-function blockHtml(c, best, off, now) {
-  const cond = [SKY[c.sky], c.eye ? WIND[c.wind] : WIND[c.wind] + " " + c.windMph + " mph", TREND[c.trend]];
-  if (c.temp != null) cond.push(c.temp + "°F");
+const condWords = (c) => { const a = [SKY[c.sky], c.eye ? WIND[c.wind] : WIND[c.wind] + " " + c.windMph + " mph", TREND[c.trend]]; if (c.temp != null) a.push(c.temp + "°F"); return a; };
+/** One part of the day opened up: conditions, how to fish it, and the picks with their buttons. */
+function blockHtml(c, tags, off) {
   const sps = P.target === "both" ? ["p", "w"] : [P.target];
-  let body = "";
+  let body = "", lines = false;
   for (const sp of sps) {
-    const name = sp === "p" ? "Pike" : "Walleye", ps = c.storm ? [] : picks(c, sp, sps.length > 1 ? 3 : 4, opts());
+    const name = sp === "p" ? "Pike" : "Walleye", ps = c.storm ? [] : pickList(c, sp, sps.length > 1 ? 3 : 4);
+    if (ps.some((p) => p.line)) lines = true;
     body += `<p class="sub">${name}</p><p class="plan">${planLine(c, sp, opts())}</p>`;
-    if (!c.storm) body += ps.length ? `<ul class="picks">${ps.map(pickHtml).join("")}</ul>` : `<p class="note">Nothing in your boxes fits ${name.toLowerCase()} with this method. Change "How" above.</p>`;
+    if (!c.storm) body += ps.length ? `<ul class="picks">${ps.map((p) => pickHtml(p, sp)).join("")}</ul>` : `<p class="note">Nothing in your boxes fits ${name.toLowerCase()} with this method. Tap Change above.</p>`;
     if (c.storm) break;
   }
-  const isNow = !c.eye && now >= c.from && now < c.to;
-  return `<article class="card block"><div class="block-head"><h3>${c.name}${isNow ? ' <span class="nowtag">Now</span>' : ""}${best ? ' <span class="best">Best window</span>' : ""}</h3>${c.eye ? "" : `<span class="time">${clock(c.from, off)} to ${clock(c.to, off)}</span>`}</div><div class="cond">${cond.map((x) => `<span>${x}</span>`).join("")}</div>${body}</article>`;
+  if (lines) body += `<p class="note">Line 1 and Line 2 are picked to look different from each other. When one gets bit, switch the other line to match it.</p>`;
+  return `<article class="card block" id="hero"><div class="block-head"><h3>${c.name}${tags.map(([cls, t]) => ` <span class="${cls}">${t}</span>`).join("")}</h3>${c.eye ? "" : `<span class="time">${clock(c.from, off)} to ${clock(c.to, off)}</span>`}</div><div class="cond">${condWords(c).map((x) => `<span>${x}</span>`).join("")}</div>${body}</article>`;
 }
+/** A closed part of the day: one line, with the top pike and walleye bait drawn small. Tap to open it. */
+function rowHtml(c, i, best, off, past) {
+  const sps = P.target === "both" ? ["p", "w"] : [P.target];
+  const mini = c.storm ? "" : sps.map((sp) => { const p = pickList(c, sp, 1)[0]; return p ? art(p.l) : ""; }).join("");
+  return `<button type="button" class="blockrow${past ? " past" : ""}" data-block="${i}" aria-label="Open ${c.name}"><span><b>${c.name}</b>${best ? ' <span class="best">Best window</span>' : ""}<span class="time">${clock(c.from, off)} to ${clock(c.to, off)}</span><span class="rowcond">${c.storm ? "Thunderstorms. Stay off the water." : esc(condWords(c).slice(0, 3).join(" · "))}</span></span><span class="mini">${mini}</span></button>`;
+}
+function renderFirstRun() {
+  const el = $("firstRun"); el.hidden = P.setup; if (P.setup) return;
+  if (!ui.fr) ui.fr = LAKES.map(() => true);
+  const set = (key) => CHIPSETS[key].map(([v, t]) => `<button type="button" class="chip" data-fr="${key}" data-v="${v}" aria-pressed="${v === P[key]}">${t}</button>`).join("");
+  el.innerHTML = `<h2>Set it up once</h2>
+    <div><p class="lbl">Your lakes</p><div class="chips">${LAKES.map((k, i) => `<button type="button" class="chip" data-frlake="${i}" aria-pressed="${ui.fr[i]}">${esc(k.name)}${k.near ? " (" + esc(k.near) + ")" : ""}</button>`).join("")}</div><p class="note" style="margin-top:6px">One forecast covers the lakes close to each spot. Add any other lake later, by its nearest town or from where you're standing.</p></div>
+    <div><p class="lbl">Water at most of them</p><div class="chips">${set("water")}</div><p class="note" style="margin-top:6px">The app remembers this for each lake, so change it the first time you fish one that's different.</p></div>
+    <div><p class="lbl">How you fish most</p><div class="chips">${set("how")}</div></div>
+    <div><button class="btn" type="button" id="frDone">Done</button></div>`;
+}
+$("firstRun").addEventListener("click", (e) => {
+  const lk = e.target.closest("[data-frlake]"); if (lk) { ui.fr[+lk.dataset.frlake] = !ui.fr[+lk.dataset.frlake]; renderFirstRun(); return; }
+  const ch = e.target.closest("[data-fr]"); if (ch) { P[ch.dataset.fr] = ch.dataset.v; savePrefs(); renderToday(); return; }
+  if (!e.target.closest("#frDone")) return;
+  for (const [i, k] of LAKES.entries()) { const s = cleanSpot(k); if (ui.fr[i] && s && P.spots.length < 8 && !P.spots.some((x) => keyOf(x) === keyOf(s))) P.spots.push(s); }
+  if (!P.spot && P.spots.length) P.spot = P.spots[0];
+  for (const s of P.spots) P.lakeWater[keyOf(s)] = P.water;
+  P.setup = true; savePrefs(); renderToday(); paintSaved(); scrollTo(0, 0);
+  if (spot()) refresh(false);
+});
 function renderToday() {
+  renderFirstRun();
   for (const k of ["mode", "target", "how", "water", "cover"]) chips($(k + "Chips"), k);
   const s = spot(), cur = current(), now = Date.now();
-  $("locSum").textContent = s ? "Fishing spot: " + s.name : "Fishing spot: none picked yet";
+  $("lakeName").textContent = cur && cur.sample ? "Sample days" : s ? s.name : "Lures for the day";
+  $("lakeChips").innerHTML = P.spots.map((x) => `<button type="button" class="chip" data-lake="${keyOf(x)}" aria-pressed="${!!s && keyOf(x) === keyOf(s)}">${esc(x.name)}</button>`).join("") + `<button type="button" class="chip" data-lake="add">+ Lake</button>`;
+  $("lakeRemove").innerHTML = P.spots.map((x) => `<button type="button" data-rm="${keyOf(x)}">Remove ${esc(x.name)}</button>`).join("");
+  $("prefSum").textContent = [wordFor("target"), wordFor("how"), P.water === "clear" ? "Clear water" : "Stained water", wordFor("cover")].join(" · ");
   const days = cur ? dayStarts(cur.pack, now, cur.sample ? 3 : 7) : [];
   const st = $("wxStatus"); st.className = "wx-status";
   if (cur && cur.sample) st.innerHTML = '<span class="badge">Sample forecast</span> Three made-up days to show how the picks change. Not real weather.';
-  else if (cur && days.length) { const old = now - cur.fetched > 24 * HOUR; st.textContent = `Forecast for ${cur.spot.name}, saved ${ago(cur.fetched)}.` + (old ? " Lean on it less." : " Works with no signal."); if (old) st.classList.add("stale"); }
+  else if (cur && days.length) { const old = now - cur.fetched > 24 * HOUR; st.textContent = `Forecast saved ${ago(cur.fetched)}.` + (old ? " Lean on it less." : " Works with no signal."); if (old) st.classList.add("stale"); }
   else if (cur) { st.textContent = "The saved forecast has run out. Update it when you have signal, or set the conditions by eye."; st.classList.add("stale"); }
-  else st.textContent = s ? "No forecast saved yet. Tap Update forecast when you have signal, or set the conditions by eye." : "Pick your fishing spot below, then tap Update forecast. With no signal, set the conditions by eye.";
+  else st.textContent = s ? "No forecast saved yet. Tap Update forecast when you have signal, or set the conditions by eye." : "Pick a lake, then tap Update forecast. With no signal, set the conditions by eye.";
   const eye = P.mode === "eye" || !days.length;
   $("eyePanel").hidden = !eye; $("dayChips").hidden = eye;
   document.querySelectorAll("#modeChips .chip").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.v === "eye") === eye)));
+  ui.cond = null;
   if (eye) {
     $("eyePanel").innerHTML = Object.entries(EYESETS).map(([k, [label, o]]) => `<div><p class="lbl">${label}</p><div class="chips" role="group" aria-label="${label}" data-eye="${k}">${o.map(([v, t]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${P.eye[k] === v}">${t}</button>`).join("")}</div></div>`).join("");
     $("eyePanel").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; P.eye[b.parentElement.dataset.eye] = b.dataset.v; savePrefs(); renderToday(); };
-    $("blocks").innerHTML = blockHtml(eyeBlock(P.eye), false, 0, now);
+    ui.hero = ui.cond = eyeBlock(P.eye);
+    $("blocks").innerHTML = blockHtml(ui.hero, [], 0);
     return;
   }
   if (ui.day >= days.length) ui.day = 0;
   const off = cur.pack.off;
   $("dayChips").innerHTML = days.map((d, i) => `<button type="button" class="chip" data-v="${i}" aria-pressed="${i === ui.day}">${cur.sample ? SAMPLE_LABELS[i] : dayLabel(d, off, i)}</button>`).join("");
-  $("dayChips").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { ui.day = +b.dataset.v; renderToday(); } };
+  $("dayChips").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { ui.day = +b.dataset.v; ui.block = null; renderToday(); } };
   const bl = blocksFromPack(cur.pack, days[ui.day], cur.spot.lat, cur.spot.lon);
+  if (!bl.length) { ui.hero = null; $("blocks").innerHTML = '<p class="card note">The saved forecast doesn\'t cover this day.</p>'; return; }
   let bi = -1, bs = -99; bl.forEach((c, i) => { const a = activity(c); if (a > bs) { bs = a; bi = i; } });
-  $("blocks").innerHTML = bl.length ? bl.map((c, i) => blockHtml(c, i === bi, off, now)).join("") : '<p class="card note">The saved forecast doesn\'t cover this day.</p>';
+  // Today opens on the part of the day it is now (or the next one). Other days open on their best window.
+  const live = ui.day === 0 && !cur.sample, ni = live ? bl.findIndex((c) => now >= c.from && now < c.to) : -1, xi = live ? bl.findIndex((c) => c.from > now) : -1;
+  if (ni >= 0) ui.cond = bl[ni];
+  let fi = ui.block; if (fi == null || fi >= bl.length) fi = ni >= 0 ? ni : xi >= 0 ? xi : live ? bl.length - 1 : bi;
+  const tags = []; if (fi === ni) tags.push(["nowtag", "Now"]); else if (fi === xi) tags.push(["nowtag", "Next up"]); if (fi === bi) tags.push(["best", "Best window"]);
+  ui.hero = bl[fi];
+  const rows = bl.map((c, i) => (i === fi ? "" : rowHtml(c, i, i === bi, off, live && c.to <= now))).join("");
+  $("blocks").innerHTML = blockHtml(bl[fi], tags, off) + (rows ? `<div class="card rest"><h3>${ui.day === 0 ? "Rest of today" : "Rest of the day"}</h3>${rows}</div>` : "");
+}
+
+/* ---------- catches ---------- */
+/** One tap from a pick or from a lure's sheet. c is the conditions it was caught in, when known. */
+function caught(id, sp, c) {
+  const l = lureById(id); if (!l) return;
+  const e = logEntry(id, Date.now(), c || null, P.water, sp || null, (spot() || {}).name || "");
+  tally[id] = (tally[id] || 0) + 1; if (e) log.push(e); saveCatches(); afterCatch(id);
+  toast(`Counted. ${tally[id]} fish on the ${l.n}.`, () => uncatch(id, e));
+}
+function uncatch(id, e) {
+  const n = (tally[id] || 0) - 1; if (n > 0) tally[id] = n; else delete tally[id];
+  let i = e ? log.indexOf(e) : -1; if (i < 0) for (let k = log.length - 1; k >= 0; k--) if (log[k].id === id) { i = k; break; }
+  if (i >= 0) log.splice(i, 1);
+  saveCatches(); afterCatch(id);
+}
+function afterCatch(id) { renderToday(); renderBoxes(); if (ui.open === id && $("tN")) $("tN").textContent = tally[id] || 0; }
+
+/* ---------- jump from a pick to its place in the box ---------- */
+function showLure(id) {
+  const el = document.querySelector(`.slot[data-lure="${id}"]`); if (!el) return;
+  el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2600);
+}
+function gotoLure(id) {
+  closeSheet(); P.view = "drawn"; ui.q = ""; $("q").value = ""; savePrefs(); renderBoxes();
+  if (ui.tab === "boxes") showLure(id); else { ui.jump = id; location.hash = "boxes"; }
 }
 
 /* ---------- boxes ---------- */
@@ -505,27 +633,32 @@ function openSheet(id) {
    <div><h3>What it does</h3><p>${esc(l.does)}</p></div>
    <div><h3>When to throw it</h3><p>${esc(l.when)}</p></div>
    <div><h3>How to fish it</h3><p>${esc(l.how)}</p></div>
-   ${l.tool ? "" : `<div class="tally"><span>Fish caught on this lure</span><button type="button" id="tMinus" aria-label="One fewer fish">&minus;</button><b id="tN">${tally[l.id] || 0}</b><button type="button" id="tPlus" aria-label="One more fish">+</button></div><p class="note">The count is saved on this phone only. Lures that catch fish move up in the picks.</p>`}`;
+   <div><button type="button" class="see" data-goto="${l.id}">Show where it is in ${esc(boxOf(l).name)}</button></div>
+   ${l.tool ? "" : `<div class="tally"><span>Fish caught on this lure</span><button type="button" id="tMinus" aria-label="One fewer fish">&minus;</button><b id="tN">${tally[l.id] || 0}</b><button type="button" id="tPlus" aria-label="One more fish">+</button></div><p class="note">The count is saved on this phone only. Each fish is remembered with the weather it was caught in, so the lure moves up on days like it.</p>`}`;
   $("scrim").hidden = false; ui.open = id; document.body.style.overflow = "hidden";
   $("sheetClose").onclick = closeSheet; $("sheetClose").focus();
   if (!l.tool) {
-    const bump = (d) => { const n = Math.max(0, (tally[l.id] || 0) + d); if (n) tally[l.id] = n; else delete tally[l.id]; store.set("ttb.tally", tally); $("tN").textContent = n; renderToday(); renderBoxes(); };
-    $("tMinus").onclick = () => bump(-1); $("tPlus").onclick = () => bump(1);
+    $("tMinus").onclick = () => { if (tally[l.id]) uncatch(l.id, null); };
+    $("tPlus").onclick = () => caught(l.id, l.sp.length === 1 ? l.sp : null, ui.cond);
   }
 }
 function closeSheet() { $("scrim").hidden = true; ui.open = null; document.body.style.overflow = ""; }
 
 /* ---------- tabs ---------- */
-const TABS = ["today", "boxes", "cheats"];
+const TABS = ["today", "boxes", "prep", "cheats"];
 function showTab(t) {
   if (!TABS.includes(t)) t = "today"; ui.tab = t;
   for (const v of TABS) $("view-" + v).hidden = v !== t;
   document.querySelectorAll(".nav a").forEach((a) => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (t === "cheats") { paintOffline(); paintSaved(); }
+  if (t === "prep") renderPrep();
 }
-addEventListener("hashchange", () => { showTab(location.hash.slice(1)); scrollTo(0, 0); });
+addEventListener("hashchange", () => { showTab(location.hash.slice(1)); if (ui.jump && ui.tab === "boxes") { const id = ui.jump; ui.jump = null; showLure(id); } else scrollTo(0, 0); });
 document.addEventListener("click", (e) => {
   const d = e.target.closest("[data-lid]"); if (d) { P.lids[d.dataset.lid] = !P.lids[d.dataset.lid]; savePrefs(); renderBoxes(); return; }
+  const g = e.target.closest("[data-goto]"); if (g) { gotoLure(g.dataset.goto); return; }
+  const c = e.target.closest("[data-caught]"); if (c) { caught(c.dataset.caught, c.dataset.sp, ui.hero); return; }
+  const r = e.target.closest("[data-block]"); if (r) { ui.block = +r.dataset.block; renderToday(); const h = $("hero"); if (h) h.scrollIntoView({ block: "start" }); return; }
   const b = e.target.closest("[data-lure]"); if (b) openSheet(b.dataset.lure);
   if (e.target === $("scrim")) closeSheet();
 });
@@ -534,8 +667,35 @@ $("q").addEventListener("input", (e) => { ui.q = e.target.value; renderBoxes(); 
 $("viewChips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; P.view = b.dataset.v; savePrefs(); renderBoxes(); });
 $("wxUpdate").addEventListener("click", () => refresh(false));
 
-/* ---------- fishing spot ---------- */
-function setSpot(s) { P.spot = s; savePrefs(); ui.found = []; $("locList").innerHTML = ""; $("place").value = ""; $("locMsg").textContent = "Spot set to " + s.name + "."; $("locBox").open = false; renderToday(); refresh(false); }
+/* ---------- lakes ---------- */
+function selectSpot(s) {
+  P.spot = s; const w = P.lakeWater[keyOf(s)]; if (w === "clear" || w === "stained") P.water = w;
+  ui.day = 0; ui.block = null; savePrefs(); renderToday(); paintSaved();
+}
+/** Adds a lake (or picks it if it's already saved), then fetches its forecast. */
+function setSpot(found) {
+  const nm = $("lakeNameIn").value.replace(/\s+/g, " ").trim().slice(0, 40), s = cleanSpot(nm ? { ...found, name: nm } : found); if (!s) return;
+  const had = P.spots.find((x) => keyOf(x) === keyOf(s));
+  if (!had && P.spots.length >= 8) { $("locMsg").textContent = "Eight lakes is the most it keeps. Remove one first."; return; }
+  if (!had) { P.spots.push(s); P.lakeWater[keyOf(s)] = P.water; } else if (nm) had.name = s.name;
+  ui.found = []; $("locList").innerHTML = ""; $("place").value = ""; $("lakeNameIn").value = ""; $("locMsg").textContent = (had ? "Switched to " : "Added ") + (had || s).name + "."; $("locBox").open = false;
+  selectSpot(had || s); refresh(false);
+}
+$("lakeChips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-lake]"); if (!b) return;
+  if (b.dataset.lake === "add") { $("locBox").open = true; $("place").focus(); return; }
+  const s = P.spots.find((x) => keyOf(x) === b.dataset.lake); if (!s) return;
+  selectSpot(s); if (LIVE && !fresh(s, 3 * HOUR)) refresh(true);
+});
+$("lakeRemove").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rm]"); if (!b) return;
+  const gone = P.spots.find((x) => keyOf(x) === b.dataset.rm); if (!gone) return;
+  P.spots = P.spots.filter((x) => x !== gone); delete P.lakeWater[b.dataset.rm];
+  try { localStorage.removeItem("ttb.wx." + b.dataset.rm); } catch {}
+  if (P.spot && keyOf(P.spot) === b.dataset.rm) P.spot = null;
+  if (!P.spot && P.spots.length) selectSpot(P.spots[0]); else { savePrefs(); renderToday(); paintSaved(); }
+  $("locMsg").textContent = "Removed " + gone.name + ".";
+});
 async function findPlace() {
   const text = $("place").value.trim(); if (!text) return;
   const typed = parseLatLon(text); if (typed) { setSpot(typed); return; }
@@ -554,9 +714,26 @@ $("locList").addEventListener("click", (e) => { const b = e.target.closest("butt
 $("locHere").addEventListener("click", () => {
   if (!navigator.geolocation) { $("locMsg").textContent = "This phone won't share its location here. Type a latitude and longitude instead."; return; }
   $("locMsg").textContent = "Finding you…";
-  navigator.geolocation.getCurrentPosition((p) => { const s = cleanSpot({ name: "My spot", lat: p.coords.latitude, lon: p.coords.longitude }); if (s) setSpot(s); },
+  navigator.geolocation.getCurrentPosition((p) => { const s = cleanSpot({ name: "Where I was standing", lat: p.coords.latitude, lon: p.coords.longitude }); if (s) setSpot(s); },
     () => { $("locMsg").textContent = "Couldn't get your location. Type a latitude and longitude instead."; }, { timeout: 10000 });
 });
+
+/* ---------- trip list ---------- */
+const savePrep = () => store.set("ttb.prep", prep);
+function renderPrep() {
+  const total = PREP.length + prep.mine.length, done = Object.keys(prep.done).length;
+  $("prepSum").textContent = done === total ? `All ${total} done. Go fishing.` : `${done} of ${total} done. Ticks are saved on this phone.`;
+  const row = (it, mine) => `<div class="todo${prep.done[it.id] ? " done" : ""}"><label><input type="checkbox" data-prep="${it.id}"${prep.done[it.id] ? " checked" : ""}><span>${esc(it.t)}</span></label>${it.lure ? `<button type="button" class="see" data-lure="${it.lure}">See it</button>` : mine ? `<button type="button" class="see" data-unprep="${it.id}" aria-label="Remove ${esc(it.t)}">Remove</button>` : ""}</div>`;
+  $("prepList").innerHTML = PREP_GROUPS.map(([g, title]) => `<div class="card prepgroup"><h3>${title}</h3>${PREP.filter((p) => p.g === g).map((p) => row(p)).join("")}</div>`).join("") +
+    `<div class="card prepgroup"><h3>Your own</h3>${prep.mine.map((m) => row(m, true)).join("")}<div class="loc-row"><input id="prepNew" type="text" maxlength="120" placeholder="Add something, like bug spray" aria-label="Add your own item" autocomplete="off"><button class="btn ghost" id="prepAdd" type="button">Add</button></div></div>`;
+}
+function addPrep() { const t = $("prepNew").value.replace(/\s+/g, " ").trim(); if (!t || prep.mine.length >= 40) return; prep.mine.push({ id: "m" + Date.now(), t: t.slice(0, 120) }); savePrep(); renderPrep(); $("prepNew").focus(); }
+$("prepList").addEventListener("change", (e) => { const c = e.target.closest("[data-prep]"); if (!c) return; if (c.checked) prep.done[c.dataset.prep] = true; else delete prep.done[c.dataset.prep]; savePrep(); renderPrep(); });
+$("prepList").addEventListener("click", (e) => {
+  if (e.target.closest("#prepAdd")) { addPrep(); return; }
+  const u = e.target.closest("[data-unprep]"); if (u) { prep.mine = prep.mine.filter((m) => m.id !== u.dataset.unprep); delete prep.done[u.dataset.unprep]; savePrep(); renderPrep(); }
+});
+$("prepList").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "prepNew") { e.preventDefault(); addPrep(); } });
 
 /* ---------- on the phone: offline copy, version, theme ---------- */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -579,8 +756,9 @@ async function paintOffline() {
   return ready;
 }
 function paintSaved() {
-  const s = spot(), c = wxLoad(s);
-  $("wxSaved").textContent = c ? `Forecast for ${s.name} saved ${ago(c.fetched)}.` : s ? `No forecast saved yet for ${s.name}.` : "No fishing spot picked yet.";
+  const one = (s) => { const c = wxLoad(s); return esc(s.name) + ": " + (c ? "forecast saved " + ago(c.fetched) : "no forecast saved yet"); };
+  const list = P.spots.length ? P.spots : spot() ? [spot()] : [];
+  $("wxSaved").innerHTML = list.length ? list.map(one).join("<br>") : "No lake picked yet.";
 }
 $("verLine").textContent = "Version " + VERSION;
 $("themeBtn").addEventListener("click", () => {
@@ -612,11 +790,11 @@ async function settleOffline() {
 }
 
 /* ---------- start ---------- */
-showTab((location.hash || "").slice(1) || "today"); renderToday(); renderBoxes();
-window.TTB = { P, ui, VERSION, refresh, renderToday, wxLoad, spot };
+showTab((location.hash || "").slice(1) || "today"); renderToday(); renderBoxes(); renderPrep();
+window.TTB = { P, ui, VERSION, refresh, renderToday, wxLoad, spot, caught, get log() { return log; }, get tally() { return tally; } };
 settleOffline();
 addEventListener("online", () => refresh(true));
-{ const s = spot(), c = wxLoad(s); if (s && LIVE && (!c || Date.now() - c.fetched > 3 * HOUR)) setTimeout(() => refresh(true), 1200); }
+{ const s = spot(); if (s && LIVE && (!fresh(s, 3 * HOUR) || P.spots.some((o) => !fresh(o, 12 * HOUR)))) setTimeout(() => refresh(true), 1200); }
 </script>
 </body>
 </html>

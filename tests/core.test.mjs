@@ -1,6 +1,6 @@
 // Checks for tackle-core.js and the files the offline copy needs. Run with: node tests/core.test.mjs
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { BOXES, LURES, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, planLine, cleanTally, samplePack, localMidnight, trendOf } from "../tackle-core.js";
+import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
 import { packForecast, HOUR } from "../weather-core.js";
 import { HOT, PH } from "../photos.js";
 import { ART, artPieces, lureSvg } from "../lure-art.js";
@@ -49,6 +49,38 @@ ok(lureSvg({ id: "odd", t: "mystery", c: ["#f00", "#00f"] }).startsWith("<svg"),
   ok(wb.every((b) => b.to - b.from >= HOUR), "no December block is shorter than an hour");
   ok(wb.every((b, i) => !i || b.from >= wb[i - 1].to), "December blocks don't overlap");
   ok(wb[0].name === "Dawn" && wb[wb.length - 1].name === "Evening", "December still starts at dawn and ends in the evening");
+}
+
+// two trolling lines that don't repeat each other
+for (const time of ["dawn", "day"]) for (const sky of ["sunny", "mixed", "overcast", "rain"]) for (const wind of ["calm", "breezy"]) for (const trend of ["steady", "falling", "rising"]) for (const water of ["clear", "stained"]) for (const sp of ["p", "w"]) {
+  const c = eyeBlock({ time, sky, wind, trend }), sp3 = spreadPicks(c, sp, 3, { water, cover: "edge" }), tag = [time, sky, wind, trend, water, sp].join(" ");
+  ok(sp3.length === 3 && sp3[0].line === 1 && sp3[1].line === 2 && !sp3[2].line, "a spread has line 1, line 2 and one more: " + tag);
+  ok(sp3[0].l.t !== sp3[1].l.t && sp3.every((p) => p.l.m.includes("t") && !p.l.tool), "the two lines are different kinds of trollable bait: " + tag);
+  ok(new Set(sp3.map((p) => p.l.id)).size === 3, "no bait twice: " + tag);
+  ok(sp3[0].l.id === picks(c, sp, 1, { water, cover: "edge", how: "troll" })[0].l.id, "line 1 is still the top pick: " + tag);
+}
+
+// the catch log teaches the picks what works when
+{
+  const c = eyeBlock({ time: "day", sky: "overcast", wind: "light", trend: "steady" }), o2 = { how: "troll", water: "stained", cover: "edge" };
+  const e = logEntry("rw-spoon", 1000, c, "stained", "p", "Knife Lake");
+  ok(e && e.light === c.light && e.water === "stained" && e.lake === "Knife Lake", "a catch is logged with its conditions");
+  const plain = score(lureById("rw-spoon"), c, "p", { ...o2, tally: { "rw-spoon": 2 } }), taught = score(lureById("rw-spoon"), c, "p", { ...o2, tally: { "rw-spoon": 2 }, log: [e, { ...e, t: 2000 }] });
+  ok(taught.s > plain.s && taught.why[0].includes("2 in conditions like these"), "catches in the same light and water count extra");
+  const other = score(lureById("rw-spoon"), eyeBlock({ time: "day", sky: "sunny", wind: "light", trend: "steady" }), "p", { ...o2, water: "clear", tally: { "rw-spoon": 2 }, log: [e, { ...e, t: 2000 }] });
+  ok(!other.why[0].includes("conditions like these"), "and don't claim to on a different kind of day");
+  ok(cleanLog([e, { id: "nope", t: 1 }, { id: "jigs" }, null, { id: "jigs", t: 5, light: "weird", water: "mud" }]).length === 2 && cleanLog([{ id: "jigs", t: 5, light: "weird" }])[0].light === null && cleanLog("x").length === 0, "the log is cleaned when read back");
+  ok(logEntry("jigs", 5, null, "clear", null, "").light === null, "a catch with no known weather still logs");
+}
+
+// lakes and the trip list
+ok(LAKES.length === 3 && LAKES.every((k) => k.name && Math.abs(k.lat - 48.2) < 0.5 && Math.abs(k.lon + 84.7) < 0.7), "the lake spots are all around Wawa");
+ok(new Set(PREP.map((p) => p.id)).size === PREP.length && PREP.every((p) => p.t && PREP_GROUPS.some(([g]) => g === p.g) && (!p.lure || ids.has(p.lure))), "trip list jobs are complete and point at real lures");
+ok(PREP_GROUPS.every(([g]) => PREP.some((p) => p.g === g)), "every trip list group has jobs");
+{
+  const pr = cleanPrep({ done: { "buy-line": true, nope: true, "buy-rod": "yes", m7: true }, mine: [{ id: "m7", t: "  bug   spray " }, { id: "x", t: "bad id" }, { id: "m8", t: "" }] });
+  ok(Object.keys(pr.done).join() === "buy-line,m7" && pr.mine.length === 1 && pr.mine[0].t === "bug spray", "trip list ticks and own items are cleaned");
+  ok(cleanPrep(null).mine.length === 0 && cleanPrep("x").mine.length === 0, "an empty trip list is fine");
 }
 
 // the offline copy
