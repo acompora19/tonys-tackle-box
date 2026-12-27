@@ -1,6 +1,6 @@
 // Checks for tackle-core.js and the files the offline copy needs. Run with: node tests/core.test.mjs
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodFits, rodOf, rigFor, cleanStock, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
+import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodFits, rodOf, rigFor, cleanStock, CLASSES, DEFAULT_SETUPS, classFits, cleanSetups, bestSetup, catchSummary, packBackup, readBackup, mergeCatches, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
 import { packForecast, HOUR } from "../weather-core.js";
 import { HOT, PH } from "../photos.js";
 import { ART, artPieces, lureSvg } from "../lure-art.js";
@@ -103,8 +103,9 @@ ok(PREP_GROUPS.every(([g]) => PREP.some((p) => p.g === g)), "every trip list gro
   const heavyOnly = LURES.filter((l) => rodOf(l) === "heavy").map((l) => l.id).sort().join();
   ok(heavyOnly === "diamond-big,magnum,squeaky,tandem", "only the four heaviest baits are heavy-rod only (" + heavyOnly + ")");
   ok(rodOf(lureById("jigs")) === "light" && rodOf(lureById("white-shads")) === "light" && rodOf(lureById("harness")) === "either" && rodOf(lureById("mepps-ft")) === "either" && rodOf(lureById("leaders")) === null, "jigs are Fuego baits, a harness trolls on either, tools have no rod");
-  for (const l of LURES) { const r = rigFor(l); ok(l.tool ? r === null : !!(r && r.rod && r.leader && ROD_WORD[rodOf(l)]), l.id + " says what to rig it on"); }
-  ok(rigFor(lureById("squeaky")).leader.includes("coastlock") && rigFor(lureById("jigs")).leader.includes("straight to the line") && rigFor(lureById("rw-spoon")).leader.includes("36-inch") && RODS.light.what.includes("Fuego"), "big baits get the strong snap, jigs tie direct, spoons get wire");
+  for (const l of LURES) { const r = rigFor(l); ok(l.tool ? r === null : !!(r && r.rod.startsWith("Best on ") && r.leader && ROD_WORD[rodOf(l)]), l.id + " says what to rig it on"); }
+  ok(rigFor(lureById("squeaky")).rod.includes("Abu 4600") && rigFor(lureById("squeaky")).leader.includes("coastlock") && rigFor(lureById("jigs")).rod.startsWith("Best on Fuego") && rigFor(lureById("jigs")).leader.includes("straight to the line") && rigFor(lureById("rw-spoon")).leader.includes("36-inch") && RODS.light.what.includes("Fuego"), "big baits go on the heavy setup with the strong snap, jigs on the Fuego tied direct, spoons get wire");
+  ok(rigFor(lureById("squeaky"), [DEFAULT_SETUPS[0]]).rod.includes("None of your setups is heavy enough"), "with only the Fuego owned, a 9-inch bait has nowhere to go");
   const c = eyeBlock({ time: "day", sky: "overcast", wind: "breezy", trend: "falling" }), base = { water: "stained", cover: "edge" };
   for (const sp of ["p", "w"]) {
     ok(spreadPicks(c, sp, 3, { ...base, rod: "light" }).every((p) => p.l.sz <= 3), "Fuego only never picks one of the four heavy baits: " + sp);
@@ -118,6 +119,38 @@ ok(PREP_GROUPS.every(([g]) => PREP.some((p) => p.g === g)), "every trip list gro
   ok(picks(c, "p", 3, { ...base, how: "troll", out: { [top]: true } }).every((p) => p.l.id !== top), "a bait marked all gone drops out of the picks");
   const st = cleanStock({ "rw-spoon": { s: "out", lost: 2 }, "ft-spoon": { s: "weird", lost: 0 }, jigs: { s: "low" }, nope: { s: "out" }, "mepps-ft": { lost: 1.5 }, harness: { s: "", lost: 3 } });
   ok(Object.keys(st).sort().join() === "harness,jigs,rw-spoon" && st["rw-spoon"].lost === 2 && st.jigs.lost === 0 && st.harness.s === "", "stock marks are cleaned when read back");
+}
+
+// setups: the rod and reel pairs in the boat
+{
+  ok(cleanSetups(null).map((x) => x.id).join() === "fuego,abu" && cleanSetups([{ id: "k1", name: "  KVD  + 7 ft ", cls: "mh" }, { id: "bad id", name: "x", cls: "mh" }, { id: "k2", name: "", cls: "mh" }, { id: "k3", name: "y", cls: "nope" }, { id: "k1", name: "dup", cls: "heavy" }]).map((x) => x.name).join() === "KVD + 7 ft", "setups are cleaned, and the two defaults come back when none are left");
+  ok(Object.keys(CLASSES).every((k) => LURES.some((l) => !l.tool && classFits(l, k, "any"))), "every kind of rod can fish something");
+  const F = DEFAULT_SETUPS[0], A = DEFAULT_SETUPS[1], K = { id: "k", name: "KVD + MH", cls: "mh" }, U = { id: "u", name: "Ultralight", cls: "light" };
+  ok(bestSetup(lureById("squeaky"), [F, A], "troll") === A && bestSetup(lureById("squeaky"), [F], "troll") === null, "a 9-inch bait only goes on the heavy setup");
+  ok(bestSetup(lureById("jigs"), [F, A], "jig") === F && bestSetup(lureById("mepps-ft"), [A, F], "troll") === F, "jigs and a small Mepps go on the Fuego, whichever order the setups are in");
+  ok(bestSetup(lureById("muskykiller"), [F, A], "troll") === A && bestSetup(lureById("muskykiller"), [F, A], "cast") === F && bestSetup(lureById("muskykiller"), [F, K], "troll") === K, "a big-bladed bucktail trolls on the heavier setup and casts on the Fuego");
+  ok(!classFits(lureById("minnow-nat"), "light", "troll") && classFits(lureById("mepps-silver"), "light", "troll") && bestSetup(lureById("harness"), [A], "troll") === A && bestSetup(lureById("jigs"), [A], "jig") === null, "an ultralight stops at the smaller baits, and the heavy rod won't jig");
+  const cc = eyeBlock({ time: "day", sky: "overcast", wind: "breezy", trend: "falling" });
+  for (const sp of ["p", "w"]) ok(spreadPicks(cc, sp, 3, { water: "stained", cover: "edge", classes: ["light"] }).every((p) => p.l.sz <= 2) && spreadPicks(cc, sp, 3, { water: "stained", cover: "edge", classes: ["medium", "heavy"] }).length === 3, "picks keep to what the setups in the boat can fish: " + sp);
+}
+
+// the catch log, its summary and the backup file
+{
+  const c = eyeBlock({ time: "day", sky: "overcast", wind: "light", trend: "steady" });
+  const L = cleanLog([{ ...logEntry("mepps-ft", 1000, c, "stained", "p", "Knife Lake"), len: 31.4, who: "  Tony ", note: "east point" }, logEntry("mepps-ft", 2000, c, "stained", "p", "Knife Lake"), { ...logEntry("harness", 3000, c, "clear", "w", "Wawa area"), len: 500 }, logEntry("rw-spoon", 4000, null, "clear", null, "")]);
+  ok(L[0].len === 31.5 && L[0].who === "Tony" && L[0].note === "east point" && L[2].len === null, "a fish keeps its length to the quarter inch, who and a note; a silly length is dropped");
+  const sm = catchSummary(L);
+  ok(sm.total === 4 && sm.pike === 2 && sm.walleye === 1 && sm.baits[0].id === "mepps-ft" && sm.baits[0].n === 2 && sm.biggest.len === 31.5, "the summary counts fish, finds the top bait and the biggest");
+  ok(sm.lakes[0].lake === "Knife Lake" && sm.lakes[0].n === 2 && sm.lakes[0].sky === "overcast" && sm.lakes.some((k) => k.lake === "No lake picked"), "and what worked at each lake");
+  ok(catchSummary([]).total === 0 && catchSummary([]).biggest === null, "an empty log sums to nothing");
+  const cur = { tally: { "mepps-ft": 1, jigs: 4 }, log: [L[0]], stock: cleanStock({ jigs: { s: "low" } }), prep: cleanPrep({ done: { "buy-line": true }, mine: [{ id: "m1", t: "Bug spray" }] }) };
+  const file = JSON.stringify(packBackup({ tally: { "mepps-ft": 2, harness: 1 }, log: L, stock: { "rw-spoon": { s: "out", lost: 1 }, jigs: { s: "out" } }, prep: { done: { "buy-rod": true }, mine: [{ id: "m2", t: "bug spray" }, { id: "m3", t: "Net" }] }, setups: DEFAULT_SETUPS, spots: [{ name: "Knife Lake", lat: 48.3, lon: -85.1 }], lakeNotes: { "48.30,-85.10": "launch", bad: "x" }, lakeWater: { "48.30,-85.10": "stained" } }, 99));
+  const bak = readBackup(file), m = mergeCatches(cur, bak);
+  ok(bak && bak.made === 99 && bak.log.length === 4 && bak.lakeNotes["48.30,-85.10"] === "launch" && !("bad" in bak.lakeNotes), "a backup file reads back clean");
+  ok(m.log.length === 4 && m.added === 3 && m.tally["mepps-ft"] === 2 && m.tally.jigs === 4 && m.tally.harness === 1 && m.tally["rw-spoon"] === 1, "merging adds the missing fish and never lowers a count");
+  ok(m.stock.jigs.s === "low" && m.stock["rw-spoon"].s === "out" && m.prep.done["buy-line"] && m.prep.done["buy-rod"] && m.prep.mine.map((x) => x.t).join() === "Bug spray,Net", "this phone's marks win, and the backup fills the gaps");
+  ok(mergeCatches({ ...cur, log: m.log, tally: m.tally }, bak).added === 0, "merging the same backup again adds nothing");
+  ok(readBackup("not json") === null && readBackup('{"app":"other","v":1}') === null && readBackup('{"app":"tonys-tackle-box","v":2}') === null, "anything that isn't one of our backups is turned down");
 }
 
 // the offline copy

@@ -349,17 +349,52 @@ export function rodOf(l) {
   return a && b ? "either" : a ? "light" : "heavy";
 }
 export const ROD_WORD = { light: "Fuego", heavy: "Heavy rod", either: "Either rod" };
-/** Plain sentences on what to rig a bait on: {rod, leader}. Rules of thumb for pike teeth and these bait weights. */
-export function rigFor(l) {
+
+/* ---------- setups: the rod and reel pairs in the boat ---------- */
+// A setup is a name (the reel and rod) and a class that says which baits it can fish.
+export const CLASSES = { light: "Light spinning", medium: "Medium spinning", mh: "Medium-heavy", heavy: "Heavy rod" };
+export const CLASS_NOTE = {
+  light: "Jigs, soft plastics, walleye cranks and the smaller spoons and spinners.",
+  medium: "Everything but the four heaviest baits. Casts the big-bladed bucktails but shouldn't troll them.",
+  mh: "Everything but the four heaviest baits, trolled or cast.",
+  heavy: "Trolls anything and casts the bigger baits. Too stiff to cast a light one.",
+};
+export const DEFAULT_SETUPS = [{ id: "fuego", name: "Fuego + medium rod", cls: "medium" }, { id: "abu", name: "Abu 4600 + heavy rod", cls: "heavy" }];
+/** Can a rod of this class fish this bait this way? how: troll, cast, jig or any. */
+export function classFits(l, cls, how) {
+  if (l.tool) return true;
+  if (cls === "heavy") return l.sz >= 3 || l.m.includes("t");
+  if (cls === "mh") return l.sz <= 3;
+  if (cls === "light") return l.sz <= 2;
+  return l.sz <= 3 && !(how === "troll" && l.sz === 3 && l.loud === 2);
+}
+/** Setups as read back from the phone: at most six, each with a short id, a name and a known class. Falls back to the two defaults. */
+export function cleanSetups(a) {
+  const out = [], seen = new Set();
+  if (Array.isArray(a)) for (const x of a) {
+    if (!x || typeof x !== "object" || typeof x.id !== "string" || !/^[a-z0-9]{1,14}$/.test(x.id) || seen.has(x.id) || !CLASSES[x.cls]) continue;
+    const name = typeof x.name === "string" ? x.name.replace(/\s+/g, " ").trim().slice(0, 30) : ""; if (!name) continue;
+    seen.add(x.id); out.push({ id: x.id, name, cls: x.cls }); if (out.length >= 6) break;
+  }
+  return out.length ? out : DEFAULT_SETUPS.map((x) => ({ ...x }));
+}
+/** The setup, of those given, that suits a bait best for this way of fishing. null when none of them can fish it. */
+export function bestSetup(l, setups, how) {
   if (l.tool) return null;
-  const r = rodOf(l), pike = l.sp.includes("p");
-  const rod = r === "heavy" ? "The heavy rod. It's too heavy to cast or troll on the Fuego."
-    : r === "light" ? "The Fuego. It's too light to cast on the heavy rod."
-    : l.sz >= 3 && l.loud === 2 ? "Either rod. Cast it on the Fuego. For trolling, put it on the heavy rod: a blade this big pulls hard on a medium rod."
-    : l.sz >= 3 ? "Either rod. It's near the top of what the Fuego's medium rod likes, so the heavy rod is better for long trolling passes."
-    : l.m.includes("t") && (l.m.includes("c") || l.m.includes("j")) ? "The Fuego, cast or trolled. It trolls fine on the heavy rod too."
-    : l.m.includes("c") || l.m.includes("j") ? "The Fuego for casting. It trolls fine on the heavy rod too."
-    : "Either rod. It's a trolling bait and neither rod minds the weight.";
+  const troll = how === "troll" || (how !== "cast" && how !== "jig" && !l.m.includes("c") && !l.m.includes("j"));
+  const rank = (cls) => (l.sz >= 4 ? 0 : l.sz === 3 ? (troll ? { heavy: 0, mh: 1, medium: 2 } : { mh: 0, medium: 1, heavy: 2 })[cls] ?? 3 : { medium: 0, light: 0, mh: 1, heavy: 2 }[cls]);
+  let best = null;
+  for (const s of setups || []) if (classFits(l, s.cls, how) && (!best || rank(s.cls) < rank(best.cls))) best = s;
+  return best;
+}
+/** Plain sentences on what to rig a bait on: {rod, leader}. setups: every rod and reel pair owned. Rules of thumb for pike teeth and these bait weights. */
+export function rigFor(l, setups = DEFAULT_SETUPS) {
+  if (l.tool) return null;
+  const pike = l.sp.includes("p"), fit = setups.filter((x) => classFits(l, x.cls, "any")), best = bestSetup(l, setups, "any");
+  const others = fit.filter((x) => x !== best).map((x) => x.name);
+  const rod = !best ? (l.sz >= 4 ? "None of your setups is heavy enough for it." : "None of your setups is light enough to cast it.")
+    : `Best on ${best.name}.` + (others.length ? ` Also works on ${others.join(" and ")}.` : "")
+      + (l.sz >= 4 ? " It's too heavy for a spinning rod." : l.sz === 3 && l.loud === 2 ? " Cast it on a medium rod, but troll it on a heavier one: a blade this big pulls hard." : "");
   const leader = l.t === "jig" || l.t === "soft" ? "Tie it straight to the line or to a short fluorocarbon leader. Go to a 12-inch wire leader if pike keep biting you off."
     : l.id === "wirerig" ? "It's tied on wire already. Clip it to a size 3 ball bearing swivel behind a snap weight."
     : l.t === "harness" ? "Clip it to a size 3 ball bearing swivel, with a snap weight ahead of the swivel."
@@ -391,7 +426,7 @@ const COLOR = {
 const COL_WORD = { natural: "natural color", flash: "flash", white: "white", bright: "bright color", dark: "a dark outline" };
 /**
  * Score one lure for one set of conditions. opts: {how: troll|cast|jig|any, water: clear|stained, cover: edge|weeds|deep, tally: {id: fish},
- * log: catches, rod: any|light|heavy (only baits that rod can fish), out: {id: true} for baits that are all gone}.
+ * log: catches, classes: the classes of the setups in the boat (only baits one of them can fish), out: {id: true} for baits that are all gone}.
  * Returns {l, s, why} or null when the lure doesn't fit the species or the method.
  */
 export function score(l, c, sp, opts = {}) {
@@ -399,6 +434,7 @@ export function score(l, c, sp, opts = {}) {
   if (l.tool || !l.sp.includes(sp)) return null;
   if (opts.out && opts.out[l.id]) return null;           // marked "all gone": nothing left to tie on
   if (!rodFits(l, opts.rod, how)) return null;
+  if (opts.classes && !opts.classes.some((k) => classFits(l, k, how))) return null;   // no setup in the boat can fish it
   if (how !== "any" && !l.m.includes(how[0])) return null;
   let s = 0; const why = [];
   const cs = l.col === "any" ? 2 : COLOR[c.light + "-" + (st ? "stained" : "clear")][l.col]; s += cs;
@@ -504,18 +540,59 @@ export function cleanTally(o) {
   return out;
 }
 
-/** The catch log: one entry per fish, with the conditions it was caught in. Newest last, at most 500 kept. */
+/** The catch log: one entry per fish, with the conditions it was caught in and anything added later (length in inches, who, a note). Newest last, at most 500 kept. */
 export function cleanLog(a) {
-  const ids = new Set(LURES.map((l) => l.id)), ok = (v, set) => (set.includes(v) ? v : null);
+  const ids = new Set(LURES.map((l) => l.id)), ok = (v, set) => (set.includes(v) ? v : null), txt = (v, n) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
   if (!Array.isArray(a)) return [];
   return a.filter((e) => e && typeof e === "object" && ids.has(e.id) && Number.isFinite(e.t)).slice(-500).map((e) => ({
     id: e.id, t: e.t, sp: ok(e.sp, ["p", "w"]), light: ok(e.light, ["bright", "mid", "low"]), water: ok(e.water, ["clear", "stained"]),
     sky: ok(e.sky, ["sunny", "mixed", "overcast", "rain"]), wind: ok(e.wind, ["calm", "light", "breezy", "strong"]), trend: ok(e.trend, ["steady", "falling", "rising"]),
-    lake: typeof e.lake === "string" ? e.lake.slice(0, 60) : "" }));
+    lake: txt(e.lake, 60), len: Number.isFinite(e.len) && e.len > 0 && e.len < 100 ? Math.round(e.len * 4) / 4 : null, who: txt(e.who, 20), note: txt(e.note, 100) }));
 }
 /** A new log entry for a fish caught on a lure in conditions c (a block), or with no conditions known. */
 export function logEntry(id, t, c, water, sp, lake) {
   return cleanLog([{ id, t, sp, light: c && c.light, water, sky: c && c.sky, wind: c && c.wind, trend: c && c.trend, lake }])[0] || null;
+}
+/**
+ * What the log adds up to: {total, pike, walleye, biggest (entry with the longest length), baits: [{id, n}] most fish first,
+ * lakes: [{lake, n, baits: [{id, n}], sky}] busiest first, where sky is the sky most of that lake's fish came under}.
+ */
+export function catchSummary(log) {
+  const count = (list, key) => { const m = new Map(); for (const e of list) { const k = key(e); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))); };
+  const lakes = count(log, (e) => e.lake || "No lake picked").map(([lake, n]) => {
+    const mine = log.filter((e) => (e.lake || "No lake picked") === lake), sky = count(mine, (e) => e.sky)[0];
+    return { lake, n, baits: count(mine, (e) => e.id).slice(0, 3).map(([id, k]) => ({ id, n: k })), sky: sky ? sky[0] : null };
+  });
+  const sized = log.filter((e) => e.len != null);
+  return { total: log.length, pike: log.filter((e) => e.sp === "p").length, walleye: log.filter((e) => e.sp === "w").length,
+    biggest: sized.length ? sized.reduce((m, e) => (e.len > m.len ? e : m)) : null, baits: count(log, (e) => e.id).map(([id, n]) => ({ id, n })), lakes };
+}
+
+/* ---------- backup file ---------- */
+/** Everything worth keeping, as one object to save as a file. Forecasts are left out: they are fetched again. */
+export function packBackup(d, now) {
+  return { app: "tonys-tackle-box", v: 1, made: now, tally: cleanTally(d.tally), log: cleanLog(d.log), stock: cleanStock(d.stock), prep: cleanPrep(d.prep),
+    setups: cleanSetups(d.setups), spots: Array.isArray(d.spots) ? d.spots.slice(0, 8) : [], lakeNotes: d.lakeNotes || {}, lakeWater: d.lakeWater || {} };
+}
+/** A backup file's text, checked. Returns the same shape as packBackup or null when it isn't one of ours. Treated as untrusted. */
+export function readBackup(text) {
+  let o; try { o = JSON.parse(String(text).slice(0, 2e6)); } catch { return null; }
+  if (!o || typeof o !== "object" || o.app !== "tonys-tackle-box" || o.v !== 1) return null;
+  const str = (m, n) => (m && typeof m === "object" ? Object.fromEntries(Object.entries(m).filter(([k, v]) => /^-?\d{1,3}\.\d\d,-?\d{1,3}\.\d\d$/.test(k) && typeof v === "string").slice(0, 8).map(([k, v]) => [k, v.slice(0, n)])) : {});
+  return { made: Number.isFinite(o.made) ? o.made : 0, tally: cleanTally(o.tally), log: cleanLog(o.log), stock: cleanStock(o.stock), prep: cleanPrep(o.prep),
+    setups: Array.isArray(o.setups) ? cleanSetups(o.setups) : null, spots: Array.isArray(o.spots) ? o.spots.slice(0, 8) : [], lakeNotes: str(o.lakeNotes, 800), lakeWater: str(o.lakeWater, 8) };
+}
+/**
+ * Fold a backup into what's on the phone without losing anything: fish in the backup that aren't here are added (matched by bait and time),
+ * each bait's count becomes the larger of the two (or the log's count, if that's bigger), and stock marks and ticks are filled in where this phone has none.
+ */
+export function mergeCatches(cur, bak) {
+  const key = (e) => e.id + "@" + e.t, have = new Set(cur.log.map(key));
+  const log = cleanLog([...cur.log, ...bak.log.filter((e) => !have.has(key(e)))].sort((a, b) => a.t - b.t));
+  const tally = {}; for (const l of LURES) { const n = Math.max(cur.tally[l.id] || 0, bak.tally[l.id] || 0, log.filter((e) => e.id === l.id).length); if (n) tally[l.id] = n; }
+  const stock = { ...bak.stock, ...cur.stock };
+  const mineIds = new Set(cur.prep.mine.map((m) => m.t.toLowerCase())), prep = { done: { ...bak.prep.done, ...cur.prep.done }, mine: [...cur.prep.mine, ...bak.prep.mine.filter((m) => !mineIds.has(m.t.toLowerCase()))].slice(0, 40) };
+  return { log, tally, stock: cleanStock(stock), prep: cleanPrep(prep), added: log.length - cur.log.length };
 }
 
 /* ---------- Tony's lakes ---------- */

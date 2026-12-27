@@ -204,6 +204,8 @@ details.loc summary{font-weight:400;font-size:14px;color:var(--muted);text-decor
       <button class="btn" id="wxUpdate" type="button">Update forecast</button>
     </div>
     <div class="lakes" id="lakeChips" role="group" aria-label="Lake"></div>
+    <div class="setuprow"><p class="lbl">Setup</p><div class="lakes" id="setupChips" role="group" aria-label="Rod and reel setups in the boat"></div></div>
+    <div class="setupedit" id="setupEdit" hidden></div>
     <div class="days" id="dayChips" role="group" aria-label="Day"></div>
     <details class="prefs" id="prefBox">
       <summary><span class="sum" id="prefSum"></span><span class="chg">Change</span></summary>
@@ -212,11 +214,11 @@ details.loc summary{font-weight:400;font-size:14px;color:var(--muted);text-decor
         <div><p class="lbl">How</p><div class="chips" id="howChips" role="group" aria-label="How you are fishing"></div></div>
         <div><p class="lbl">Water at this lake</p><div class="chips" id="waterChips" role="group" aria-label="Water color"></div></div>
         <div><p class="lbl">Where</p><div class="chips" id="coverChips" role="group" aria-label="Kind of spot"></div></div>
-        <div><p class="lbl">Rods in the boat</p><div class="chips" id="rodChips" role="group" aria-label="Which rods you have with you"></div></div>
         <div><p class="lbl">Conditions</p><div class="chips" role="group" aria-label="Where the conditions come from" id="modeChips"></div></div>
       </div>
     </details>
     <div id="eyePanel" class="setup" hidden></div>
+    <div class="linksrow">
     <div class="lakenotes" id="lakeNotes"></div>
     <details class="loc" id="locBox">
       <summary id="locSum">Add, rename or remove a lake</summary>
@@ -227,6 +229,7 @@ details.loc summary{font-weight:400;font-size:14px;color:var(--muted);text-decor
       <p class="note" id="locMsg" style="margin-top:8px"></p>
       <div class="loc-list" id="lakeRemove"></div>
     </details>
+    </div>
   </div>
 
   <div id="blocks" class="view"></div>
@@ -317,6 +320,10 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .pick-acts{flex-wrap:wrap;row-gap:6px}
 .lostrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
 .slot .lv{align-self:flex-start}
+.linksrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px}
+.linksrow details.loc summary{min-height:36px;display:flex;align-items:center;list-style:none}
+.linksrow details.loc summary::-webkit-details-marker{display:none}
+.linksrow details.loc[open],.linksrow .lakenotes:has(textarea),.linksrow .lakenotes:has(.txt){flex-basis:100%}
 .linkbtn{background:none;border:0;padding:6px 0;text-align:left;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:36px}
 </style>
 <section class="view" id="view-weather" hidden>
@@ -329,7 +336,48 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
   </div>
   <div id="wxBody" class="view"></div>
 </section>
+<style>
+.morebar .chip{flex:1;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.morebar .chip[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.setuprow{display:flex;align-items:center;gap:8px}
+.setuprow .lbl{margin:0;flex:none}
+.setupedit{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:10px}
+.setupedit .srow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.setupedit .srow b{font-weight:600;font-size:15px}
+.setupedit .srow span{display:block;font-size:13px;color:var(--muted)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat div{background:var(--canvas);border:1px solid var(--rule);border-radius:4px;padding:8px 4px}
+.stat b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-family:var(--font-label);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.logcard h3{font-size:22px;margin-bottom:6px}
+.lakeline{padding:8px 0;border-top:1px solid var(--rule);font-size:15px}
+.lakeline:first-of-type{border-top:0}
+.lakeline b{font-weight:600}
+.lakeline span{display:block;font-size:14px;color:var(--muted)}
+.dayhd{font-family:var(--font-label);font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 2px}
+.dayhd:first-child{margin-top:0}
+.entry{border-top:1px solid var(--rule)}
+.entry>button.erow{display:grid;grid-template-columns:70px 1fr auto;gap:10px;align-items:center;width:100%;background:none;border:0;padding:8px 0;text-align:left;color:inherit;min-height:56px}
+.entry .erow b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+.entry .erow .es{display:block;font-size:13px;color:var(--muted)}
+.entry .erow .et{font-family:var(--font-label);font-size:.76rem;color:var(--muted);white-space:nowrap}
+.eedit{display:flex;flex-direction:column;gap:8px;padding:4px 0 12px}
+.eedit input{border:1px solid var(--rule);background:var(--canvas);border-radius:4px;padding:8px 10px;min-height:42px;min-width:0;width:100%}
+.eedit .two{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.toast button+button{margin-left:8px}
+</style>
+<section class="view" id="view-log" hidden>
+  <div id="logBody" class="view"></div>
+  <div class="card logcard">
+    <h3>Back up</h3>
+    <p class="note" id="bakState"></p>
+    <div class="foot" style="margin-top:8px"><div class="row"><button class="btn" id="bakBtn" type="button">Back up everything</button><button class="btn ghost" id="bakLoad" type="button">Load a backup</button></div></div>
+    <input type="file" id="bakFile" accept="application/json,.json,text/plain" hidden>
+    <p class="note" style="margin-top:8px">One small file with your catches, fish counts, lakes and their notes, setups, restock marks and trip list. Save it to Files or text it to yourself. Loading a backup only adds what's missing. It never removes anything.</p>
+  </div>
+</section>
 <section class="view" id="view-prep" hidden>
+  <div class="chips morebar" role="group" aria-label="More"><a class="chip" href="#prep" data-more="prep" aria-current="page">Prep</a><a class="chip" href="#cheats" data-more="cheats">Tips</a></div>
   <div class="card pre" id="preCard">
     <h2>Ready for no signal?</h2>
     <p class="verdict" id="preVerdict"></p>
@@ -350,6 +398,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .prepgroup h3{font-size:21px;margin-bottom:4px}
 </style>
 <section class="view" id="view-cheats" hidden>
+  <div class="chips morebar" role="group" aria-label="More"><a class="chip" href="#prep" data-more="prep">Prep</a><a class="chip" href="#cheats" data-more="cheats" aria-current="page">Tips</a></div>
   <div class="card cheat">
     <h2>Trolling speeds</h2>
     <div class="tblwrap"><table>
@@ -398,7 +447,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
       <li><b>Fuego:</b> Daiwa Fuego LT3000 spinning reel, 20 lb braid, on the medium spinning rod from the last Canada trip. Jigs, soft plastics, walleye cranks, harnesses, and casting spoons, Aglias and spinnerbaits. A fine pike rod with a wire leader on it.</li>
       <li><b>Trolling on the Fuego:</b> yes, for the smaller baits: Mepps #3 and #4, the regular spoons, walleye cranks and harnesses, at 2 to 3 mph. Set the drag a little looser than for casting, because the moving boat adds to every hit. Put a ball bearing swivel ahead of the leader so a spinner can't twist the line. Cast the big-bladed bucktails on it, but troll those on the heavy rod.</li>
       <li><b>Heavy rod:</b> Abu 4600 baitcaster, 40 lb braid, on the heavy casting rod. The four heaviest baits (Squeaky Pete, Magnum, Aglia 5 Tandem, the 2-1/4 oz spoon) and long fast trolling passes for big fish.</li>
-      <li>Bringing only one? Under Change on the Today tab, set "Rods in the boat" and the picks stick to what that rod can fish.</li>
+      <li>Bringing only one? Tap the other off in the Setup row at the top of the Today tab, and the picks stick to what's in the boat. Edit there adds another rod and reel.</li>
       <li>Every bait's page says which rod, leader and snap it goes on.</li>
     </ul>
   </div>
@@ -426,8 +475,8 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
   <a href="#today" data-tab="today">Today</a>
   <a href="#boxes" data-tab="boxes">Boxes</a>
   <a href="#weather" data-tab="weather">Weather</a>
-  <a href="#prep" data-tab="prep">Prep</a>
-  <a href="#cheats" data-tab="cheats">Tips</a>
+  <a href="#log" data-tab="log">Log</a>
+  <a href="#prep" data-tab="prep">More</a>
 </nav>
 
 <style>
@@ -459,13 +508,13 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodOf, rigFor, cleanStock, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, SAMPLE_LABELS } from "./tackle-core.js";
+import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, LAKES, PREP, PREP_GROUPS, CLASSES, CLASS_NOTE, DEFAULT_SETUPS, cleanSetups, bestSetup, rigFor, cleanStock, catchSummary, packBackup, readBackup, mergeCatches, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, SAMPLE_LABELS } from "./tackle-core.js";
 import { HOUR, MIN, DAY, forecastUrl, geocodeUrl, packForecast, validPack, spotKey, cleanSpot, placeToSpot, hourIndex, hourAt, boatLevel, BOAT_WORDS, dayRows, lightTimes, moon, moonDay, compassWord, windOnto, skyWord, trendWord, trendMeans, isStorm, pressureSeries } from "./weather-core.js";
 import { HOT, PH } from "./photos.js";
 import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v9";
+const VERSION = "ttb-v10";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);
@@ -477,7 +526,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ---------- saved on this phone (keys start with ttb. so the other apps at this address are left alone) ---------- */
-const DEFAULTS = { target: "both", how: "troll", water: "clear", cover: "edge", mode: "forecast", view: "drawn", eye: { sky: "mixed", wind: "light", trend: "steady", time: "day" }, lids: {}, spot: null, spots: [], lakeWater: {}, lakeNotes: {}, setup: false, span: "now", rod: "any" };
+const DEFAULTS = { target: "both", how: "troll", water: "clear", cover: "edge", mode: "forecast", view: "drawn", eye: { sky: "mixed", wind: "light", trend: "steady", time: "day" }, lids: {}, spot: null, spots: [], lakeWater: {}, lakeNotes: {}, setup: false, span: "now", setups: null, inBoat: null };
 const P = { ...DEFAULTS, ...store.get("ttb.prefs", {}) };
 P.eye = { ...DEFAULTS.eye, ...(P.eye || {}) }; if (P.view !== "photo") P.view = "drawn"; P.lids = P.lids && typeof P.lids === "object" ? P.lids : {}; P.spot = cleanSpot(P.spot);
 const keyOf = (s) => spotKey(s);
@@ -486,7 +535,13 @@ if (P.spot && !P.spots.some((s) => keyOf(s) === keyOf(P.spot))) P.spots.unshift(
 P.spots = P.spots.filter((s, i, a) => a.findIndex((x) => keyOf(x) === keyOf(s)) === i).slice(0, 8);
 P.lakeWater = P.lakeWater && typeof P.lakeWater === "object" ? P.lakeWater : {};
 P.lakeNotes = P.lakeNotes && typeof P.lakeNotes === "object" ? Object.fromEntries(Object.entries(P.lakeNotes).filter(([, v]) => typeof v === "string" && v.trim()).map(([k, v]) => [k, v.slice(0, 800)])) : {};
-P.setup = P.setup === true; if (P.span !== "all") P.span = "now"; if (P.rod !== "light" && P.rod !== "heavy") P.rod = "any";
+P.setup = P.setup === true; if (P.span !== "all") P.span = "now"; P.setups = cleanSetups(P.setups);
+// Which setups are in the boat today. A phone that had "Fuego only" or "Heavy rod only" set in an older version keeps that choice.
+if (!Array.isArray(P.inBoat)) P.inBoat = P.rod === "light" ? ["fuego"] : P.rod === "heavy" ? ["abu"] : P.setups.map((x) => x.id);
+P.inBoat = P.inBoat.filter((id) => P.setups.some((x) => x.id === id)); if (!P.inBoat.length) P.inBoat = P.setups.map((x) => x.id);
+delete P.rod;
+const boat = () => P.setups.filter((x) => P.inBoat.includes(x.id));
+const shortName = (x) => { const n = x.name.split(" + ")[0].trim(); return n.length > 16 ? n.slice(0, 15) + "…" : n; };
 let tally = cleanTally(store.get("ttb.tally", {}));
 let log = cleanLog(store.get("ttb.log", []));
 let prep = cleanPrep(store.get("ttb.prep", null));
@@ -518,9 +573,10 @@ function wxSave(s, pack, fetched) {
 store.set("ttb.lures", LURES.filter((l) => !l.tool).map((l) => ({ id: l.id, n: l.n, box: l.box })));
 
 let toastT = 0;
-function toast(msg, undo) {
+function toast(msg, undo, more) {
   const t = $("toast"); t.textContent = msg;
-  if (undo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.onclick = () => { t.hidden = true; undo(); }; t.appendChild(b); }
+  const btn = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = () => { t.hidden = true; fn(); }; t.appendChild(b); };
+  if (undo) btn("Undo", undo); if (more) btn(more[0], more[1]);
   t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, undo ? 6500 : 3200);
 }
 
@@ -568,7 +624,6 @@ const CHIPSETS = {
   water: [["clear", "Clear"], ["stained", "Tea-colored or stained"]],
   cover: [["edge", "Weed edges and points"], ["weeds", "In the weeds"], ["deep", "Deep rock and humps"]],
   mode: [["forecast", "From the forecast"], ["eye", "Set by eye"]],
-  rod: [["any", "Both rods"], ["light", "Fuego only"], ["heavy", "Heavy rod only"]],
 };
 const EYESETS = {
   time: ["Time", [["dawn", "Dawn"], ["day", "Daytime"], ["dusk", "Dusk"]]],
@@ -591,8 +646,8 @@ const fishN = (l) => { const n = tally[l.id] || 0; return n ? `<span class="fish
 const art = (l) => `<span class="art-tile">${lureSvg(l)}</span>`;
 const photo = (l) => (PH.has(l.id) ? `<img class="ph" src="thumbs/${l.id}.jpg" alt="" loading="lazy">` : "");
 const pic = (l) => (P.view === "photo" && PH.has(l.id) ? photo(l) : art(l));
-const opts = () => ({ how: P.how, water: P.water, cover: P.cover, tally, log, rod: P.rod, out: goneMap() });
-const rodChip = (l) => { const r = rodOf(l); return r ? `<span class="rodchip">${ROD_WORD[r]}</span>` : ""; };
+const opts = () => ({ how: P.how, water: P.water, cover: P.cover, tally, log, classes: boat().map((x) => x.cls), out: goneMap() });
+const rodChip = (l) => { const b = bestSetup(l, boat(), P.how); return b ? `<span class="rodchip">${esc(shortName(b))}</span>` : ""; };
 const stockTag = (l) => { const v = stock[l.id]; return v && v.s ? `<span class="lv ${v.s === "out" ? "l3" : "l1"}">${v.s === "out" ? "All gone" : "Low"}</span>` : ""; };
 // Trolling gets a two-line spread. Everything else gets the plain top picks.
 const pickList = (c, sp, n) => (P.how === "troll" ? spreadPicks(c, sp, n, opts()) : picks(c, sp, n, opts()));
@@ -625,7 +680,7 @@ function partHtml(c, i, o) {
     const name = sp === "p" ? "Pike" : "Walleye", ps = c.storm ? [] : pickList(c, sp, sps.length > 1 ? 3 : 4);
     if (ps.some((p) => p.line)) lines = true;
     body += `<p class="sub">${name}</p><p class="plan">${planLine(c, sp, opts())}</p>`;
-    if (!c.storm) body += ps.length ? `<ul class="picks">${ps.map((p, k) => pickHtml(p, sp, i, k < 2 && !!o.was && !!o.was[sp] && !o.was[sp].has(p.l.id))).join("")}</ul>` : `<p class="note">Nothing in your boxes fits ${name.toLowerCase()} with this method and these rods. Tap Change above.</p>`;
+    if (!c.storm) body += ps.length ? `<ul class="picks">${ps.map((p, k) => pickHtml(p, sp, i, k < 2 && !!o.was && !!o.was[sp] && !o.was[sp].has(p.l.id))).join("")}</ul>` : `<p class="note">Nothing in your boxes fits ${name.toLowerCase()} with this method on the setups you picked. Change How, or add a setup at the top.</p>`;
     if (c.storm) break;
   }
   if (lines) body += `<p class="note">Line 1 and Line 2 are picked to look different from each other. When one gets bit, switch the other line to match it.</p>`;
@@ -640,12 +695,39 @@ function pullHtml(bl) {
   const byBox = BOXES.map((b) => [b, [...need.values()].filter((l) => l.box === b.id)]).filter(([, ls]) => ls.length);
   return `<details class="card pull"${ui.pullOpen ? " open" : ""}><summary>${need.size} baits cover this whole day. See which.</summary>${byBox.map(([b, ls]) => `<div class="pullrow"><span class="tag ${b.id}">${esc(b.name)}</span><div class="pullset">${ls.map((l) => `<button type="button" class="pullbait" data-lure="${l.id}">${art(l)}<span>${esc(l.n)}</span></button>`).join("")}</div></div>`).join("")}</details>`;
 }
+/** The rod and reel pairs in the boat today. Tap one to leave it home; the picks keep to what the rest can fish. */
+function renderSetups() {
+  $("setupChips").innerHTML = P.setups.map((x) => `<button type="button" class="chip" data-setup="${x.id}" aria-pressed="${P.inBoat.includes(x.id)}" aria-label="${esc(x.name)}">${esc(shortName(x))}</button>`).join("") + `<button type="button" class="chip" data-setup="edit" aria-expanded="${!!ui.setupEdit}">${ui.setupEdit ? "Done" : "Edit"}</button>`;
+  const ed = $("setupEdit"); ed.hidden = !ui.setupEdit; if (!ui.setupEdit) return;
+  const cls = ui.newCls || "medium";
+  ed.innerHTML = P.setups.map((x) => `<div class="srow"><div><b>${esc(x.name)}</b><span>${CLASSES[x.cls]}. ${CLASS_NOTE[x.cls]}</span></div>${P.setups.length > 1 ? `<button type="button" class="see" data-delsetup="${x.id}" aria-label="Remove ${esc(x.name)}">Remove</button>` : ""}</div>`).join("")
+    + (P.setups.length < 6 ? `<p class="lbl" style="margin:4px 0 0">Add a setup</p><input id="setupName" type="text" maxlength="30" placeholder="Reel + rod, like KVD + 7 ft rod" aria-label="Name for the new setup" autocomplete="off" style="border:1px solid var(--rule);background:var(--canvas);border-radius:4px;padding:9px 10px;min-height:44px">
+      <div class="chips" role="group" aria-label="What kind of rod it is">${Object.entries(CLASSES).map(([k, t]) => `<button type="button" class="chip" data-newcls="${k}" aria-pressed="${k === cls}">${t}</button>`).join("")}</div>
+      <p class="note">${CLASS_NOTE[cls]}</p><div><button type="button" class="btn ghost" id="setupAdd">Add it</button></div>` : `<p class="note">Six setups is the most it keeps.</p>`);
+}
+$("setupChips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-setup]"); if (!b) return;
+  if (b.dataset.setup === "edit") { ui.setupEdit = !ui.setupEdit; renderSetups(); return; }
+  const id = b.dataset.setup, on = P.inBoat.includes(id);
+  if (on && P.inBoat.length === 1) { toast("Keep at least one setup in the boat."); return; }
+  P.inBoat = on ? P.inBoat.filter((x) => x !== id) : [...P.inBoat, id]; savePrefs(); renderToday();
+});
+$("setupEdit").addEventListener("click", (e) => {
+  const c = e.target.closest("[data-newcls]"); if (c) { const keep = ($("setupName") || {}).value || ""; ui.newCls = c.dataset.newcls; renderSetups(); $("setupName").value = keep; return; }
+  const d = e.target.closest("[data-delsetup]");
+  if (d) { P.setups = P.setups.filter((x) => x.id !== d.dataset.delsetup); P.inBoat = P.inBoat.filter((x) => x !== d.dataset.delsetup); if (!P.inBoat.length) P.inBoat = P.setups.map((x) => x.id); savePrefs(); renderToday(); return; }
+  if (e.target.closest("#setupAdd")) {
+    const name = ($("setupName").value || "").replace(/\s+/g, " ").trim().slice(0, 30); if (!name) { $("setupName").focus(); return; }
+    const id = "s" + Date.now().toString(36); P.setups = cleanSetups([...P.setups, { id, name, cls: ui.newCls || "medium" }]); if (P.setups.some((x) => x.id === id)) P.inBoat.push(id);
+    ui.newCls = null; savePrefs(); renderToday();
+  }
+});
 /** Notes kept for each lake: the launch, the good weed bed, what worked last time. Shown whenever that lake is picked. */
 function renderNotes() {
   const s = spot(), el = $("lakeNotes"); if (!s) { el.innerHTML = ""; return; }
   const k = keyOf(s), txt = P.lakeNotes[k] || "";
   if (ui.noting === k) { el.innerHTML = `<p class="lbl" style="margin:0">Notes for ${esc(s.name)}</p><textarea id="noteIn" maxlength="800" aria-label="Notes for ${esc(s.name)}" placeholder="The launch, the good weed bed, what worked last time">${esc(txt)}</textarea><div class="foot"><div class="row"><button type="button" class="btn" data-note="save">Save notes</button><button type="button" class="btn ghost" data-note="cancel">Cancel</button></div></div>`; return; }
-  el.innerHTML = txt ? `<p class="lbl" style="margin:0">Notes for ${esc(s.name)}</p><p class="txt">${esc(txt)}</p><button type="button" class="linkbtn" data-note="edit">Edit notes</button>` : `<button type="button" class="linkbtn" data-note="edit">Add notes for ${esc(s.name)} (launch, good spots, what worked)</button>`;
+  el.innerHTML = txt ? `<p class="lbl" style="margin:0">Notes for ${esc(s.name)}</p><p class="txt">${esc(txt)}</p><button type="button" class="linkbtn" data-note="edit">Edit notes</button>` : `<button type="button" class="linkbtn" data-note="edit" aria-label="Add notes for ${esc(s.name)}">Add lake notes</button>`;
 }
 $("lakeNotes").addEventListener("click", (e) => {
   const b = e.target.closest("[data-note]"), s = spot(); if (!b || !s) return;
@@ -676,14 +758,15 @@ $("firstRun").addEventListener("click", (e) => {
 });
 function renderToday() {
   renderFirstRun();
-  for (const k of ["mode", "target", "how", "water", "cover", "rod"]) chips($(k + "Chips"), k);
+  for (const k of ["mode", "target", "how", "water", "cover"]) chips($(k + "Chips"), k);
+  renderSetups();
   const s = spot(), cur = current(), now = Date.now();
   $("lakeName").textContent = cur && cur.sample ? "Sample days" : s ? s.name : "Lures for the day";
   $("lakeChips").innerHTML = `<button type="button" class="chip here" data-lake="here"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><path d="M8 .8v2.6M8 12.6v2.6M.8 8h2.6M12.6 8h2.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Find me</button>` + P.spots.map((x) => `<button type="button" class="chip" data-lake="${keyOf(x)}" aria-pressed="${!!s && keyOf(x) === keyOf(s)}">${esc(x.name)}</button>`).join("") + `<button type="button" class="chip" data-lake="add">+ Lake</button>`;
   $("lakeRemove").innerHTML = P.spots.map((x) => (ui.renaming === keyOf(x)
     ? `<div class="lakerow"><input id="rnIn" type="text" maxlength="40" value="${esc(x.name)}" aria-label="New name for ${esc(x.name)}"><button type="button" class="see" data-rnsave="${keyOf(x)}">Save</button><button type="button" class="see" data-rncancel="1">Cancel</button></div>`
     : `<div class="lakerow"><span>${esc(x.name)}</span><button type="button" class="see" data-rn="${keyOf(x)}">Rename</button><button type="button" class="see" data-rm="${keyOf(x)}" aria-label="Remove ${esc(x.name)}">Remove</button></div>`)).join("");
-  $("prefSum").textContent = [wordFor("target"), wordFor("how"), P.water === "clear" ? "Clear water" : "Stained water", wordFor("cover")].concat(P.rod === "any" ? [] : [wordFor("rod")]).join(" · ");
+  $("prefSum").textContent = [wordFor("target"), wordFor("how"), P.water === "clear" ? "Clear water" : "Stained water", wordFor("cover")].join(" · ");
   renderNotes();
   const days = cur ? dayStarts(cur.pack, now, cur.sample ? 3 : 7) : [];
   const st = $("wxStatus"); st.className = "wx-status";
@@ -740,7 +823,7 @@ function caught(id, sp, c) {
   const l = lureById(id); if (!l) return;
   const e = logEntry(id, Date.now(), c || null, P.water, sp || null, (spot() || {}).name || "");
   tally[id] = (tally[id] || 0) + 1; if (e) log.push(e); saveCatches(); afterCatch(id);
-  toast(`Counted. ${tally[id]} fish on the ${l.n}.`, () => uncatch(id, e));
+  toast(`Counted. ${tally[id]} fish on the ${l.n}.`, () => uncatch(id, e), e ? ["Details", () => { ui.editing = e.t; closeSheet(); if (ui.tab === "log") renderLog(); else location.hash = "log"; }] : null);
 }
 function uncatch(id, e) {
   const n = (tally[id] || 0) - 1; if (n > 0) tally[id] = n; else delete tally[id];
@@ -748,7 +831,7 @@ function uncatch(id, e) {
   if (i >= 0) log.splice(i, 1);
   saveCatches(); afterCatch(id);
 }
-function afterCatch(id) { renderToday(); renderBoxes(); if (ui.open === id && $("tN")) $("tN").textContent = tally[id] || 0; }
+function afterCatch(id) { renderToday(); renderBoxes(); if (ui.tab === "log") renderLog(); if (ui.open === id && $("tN")) $("tN").textContent = tally[id] || 0; }
 
 /* ---------- jump from a pick to its place in the box ---------- */
 function showLure(id) {
@@ -795,7 +878,7 @@ function openSheet(id) {
     const m = []; if (l.m.includes("t")) m.push("Troll"); if (l.m.includes("c")) m.push("Cast"); if (l.m.includes("j")) m.push("Jig"); facts.push(m.join(", "));
     if (l.wl) facts.push("Weedless");
   }
-  const rig = rigFor(l);
+  const rig = rigFor(l, P.setups);
   $("sheet").innerHTML = `<div class="sheet-head"><div><h2 id="sheetTitle">${esc(l.n)}</h2><div style="margin-top:6px">${tagFor(l)}</div></div><button type="button" class="x" id="sheetClose">Close</button></div>
    <div class="looks${PH.has(l.id) ? "" : " solo"}"><figure>${art(l)}<figcaption>Drawing</figcaption></figure>${PH.has(l.id) ? `<figure>${photo(l)}<figcaption>Yours, in the box</figcaption></figure>` : ""}</div>
    <div class="facts">${facts.map((f) => `<span>${f}</span>`).join("")}</div>
@@ -823,14 +906,16 @@ const lostWords = (id) => { const n = (stock[id] || {}).lost || 0; return n ? `L
 function closeSheet() { $("scrim").hidden = true; ui.open = null; document.body.style.overflow = ""; }
 
 /* ---------- tabs ---------- */
-const TABS = ["today", "boxes", "weather", "prep", "cheats"];
+const TABS = ["today", "boxes", "weather", "log", "prep", "cheats"];
 function showTab(t) {
   if (!TABS.includes(t)) t = "today"; ui.tab = t;
   for (const v of TABS) $("view-" + v).hidden = v !== t;
-  document.querySelectorAll(".nav a").forEach((a) => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  const navTab = t === "cheats" ? "prep" : t;   // Prep and Tips share the More button
+  document.querySelectorAll(".nav a").forEach((a) => { if (a.dataset.tab === navTab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (t === "cheats") { paintOffline(); paintSaved(); }
   if (t === "prep") { renderPrep(); renderPre(); paintOffline().then(renderPre); }
   if (t === "weather") renderWx();
+  if (t === "log") renderLog();
 }
 addEventListener("hashchange", () => { showTab(location.hash.slice(1)); if (ui.jump && ui.tab === "boxes") { const id = ui.jump; ui.jump = null; showLure(id); } else scrollTo(0, 0); });
 document.addEventListener("click", (e) => {
@@ -933,6 +1018,68 @@ $("locHere").addEventListener("click", () => {
   navigator.geolocation.getCurrentPosition((p) => { const s = cleanSpot({ name: "Where I was standing", lat: p.coords.latitude, lon: p.coords.longitude }); if (s) setSpot(s); },
     () => { $("locMsg").textContent = "Couldn't get your location. Type a latitude and longitude instead."; }, { timeout: 10000 });
 });
+
+/* ---------- log: every fish counted, and what it adds up to ---------- */
+const SKY_WORD = { sunny: "sun", mixed: "sun and cloud", overcast: "cloud", rain: "rain" };
+function renderLog() {
+  const sum = catchSummary(log), body = $("logBody");
+  const bak = store.get("ttb.backup", null), since = bak && Number.isFinite(bak.t) ? log.filter((e) => e.t > bak.t).length : log.length;
+  $("bakState").textContent = bak && Number.isFinite(bak.t) ? `Last backup ${ago(bak.t)}.` + (since ? ` ${since} fish since then ${since === 1 ? "isn't" : "aren't"} in it.` : " Everything is in it.") : log.length ? "Never backed up. All of this lives only on this phone." : "Nothing to back up yet, but your lakes, notes and setups can be saved too.";
+  if (!log.length) { body.innerHTML = `<div class="card logcard"><h3>No fish yet</h3><p>Tap <b>Caught one</b> on a pick, or the plus on a bait's page, each time a lure produces. Every fish lands here with the lake and the weather it was caught in.</p></div>`; return; }
+  const name = (id) => (lureById(id) || { n: id }).n;
+  let html = `<div class="card logcard"><div class="stat"><div><b>${sum.total}</b><span>Fish</span></div><div><b>${sum.pike}</b><span>Pike</span></div><div><b>${sum.walleye}</b><span>Walleye</span></div></div>
+    <p style="margin-top:10px">Top bait: <b style="font-weight:600">${esc(name(sum.baits[0].id))}</b>, ${sum.baits[0].n} fish.${sum.biggest ? ` Biggest: ${sum.biggest.len} in${sum.biggest.who ? ", " + esc(sum.biggest.who) : ""}.` : ""}</p></div>`;
+  html += `<div class="card logcard"><h3>What's working where</h3>${sum.lakes.map((k) => `<div class="lakeline"><b>${esc(k.lake)}</b>: ${k.n} fish<span>${k.baits.map((b) => esc(name(b.id)) + " (" + b.n + ")").join(", ")}${k.sky ? ". Mostly under " + SKY_WORD[k.sky] + "." : "."}</span></div>`).join("")}</div>`;
+  const dayOf = (t) => new Date(t).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }), timeOf = (t) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  let last = "", list = "";
+  for (const e of [...log].reverse()) {
+    const l = lureById(e.id), d = dayOf(e.t); if (d !== last) { list += `<p class="dayhd">${d}</p>`; last = d; }
+    const bits = [e.sp === "p" ? "Pike" : e.sp === "w" ? "Walleye" : "", e.len != null ? e.len + " in" : "", e.who, e.lake, e.sky ? cap(SKY_WORD[e.sky]) : ""].filter(Boolean).map(esc).join(" · ");
+    list += `<div class="entry"><button type="button" class="erow" data-entry="${e.t}" aria-expanded="${ui.editing === e.t}">${l ? art(l) : ""}<span><b>${esc(name(e.id))}</b><span class="es">${bits}${e.note ? "<br>" + esc(e.note) : ""}</span></span><span class="et">${timeOf(e.t)}</span></button>`;
+    if (ui.editing === e.t) list += `<div class="eedit"><div class="chips" role="group" aria-label="Which fish">${[["p", "Pike"], ["w", "Walleye"], ["", "Not sure"]].map(([v, t]) => `<button type="button" class="chip" data-esp="${v}" aria-pressed="${(e.sp || "") === v}">${t}</button>`).join("")}</div>
+      <div class="two"><input id="eLen" type="number" inputmode="decimal" min="1" max="99" step="0.25" placeholder="Inches" aria-label="Length in inches" value="${e.len ?? ""}"><input id="eWho" type="text" maxlength="20" placeholder="Who caught it" aria-label="Who caught it" value="${esc(e.who)}"></div>
+      <input id="eNote" type="text" maxlength="100" placeholder="A note, like east point at 12 feet" aria-label="Note" value="${esc(e.note)}">
+      <div class="foot"><div class="row"><button type="button" class="btn" data-esave="${e.t}">Save</button><button type="button" class="btn ghost" data-edel="${e.t}">Delete this fish</button></div></div></div>`;
+    list += `</div>`;
+  }
+  body.innerHTML = html + `<div class="card logcard"><h3>Every fish</h3><p class="note" style="margin-bottom:4px">Tap one to add its length, who caught it, or a note.</p>${list}</div>`;
+  if (ui.editing != null) { const el = body.querySelector(`[data-entry="${ui.editing}"]`); if (el) el.scrollIntoView({ block: "center" }); }
+}
+$("logBody").addEventListener("click", (e) => {
+  const find = (t) => log.find((x) => String(x.t) === String(t));
+  const sp = e.target.closest("[data-esp]"); if (sp) { const en = find(ui.editing); if (en) { en.sp = sp.dataset.esp || null; saveCatches(); const keep = [$("eLen").value, $("eWho").value, $("eNote").value]; renderLog(); [$("eLen").value, $("eWho").value, $("eNote").value] = keep; } return; }
+  const sv = e.target.closest("[data-esave]");
+  if (sv) { const en = find(sv.dataset.esave); if (en) { const n = parseFloat($("eLen").value); en.len = Number.isFinite(n) && n > 0 && n < 100 ? n : null; en.who = $("eWho").value; en.note = $("eNote").value; log = cleanLog(log); saveCatches(); } ui.editing = null; renderLog(); toast("Saved."); return; }
+  const del = e.target.closest("[data-edel]");
+  if (del) { const en = find(del.dataset.edel); if (en) { ui.editing = null; uncatch(en.id, en); renderLog(); toast("Deleted that fish.", () => { log.push(en); log.sort((a, b) => a.t - b.t); tally[en.id] = (tally[en.id] || 0) + 1; saveCatches(); afterCatch(en.id); renderLog(); }); } return; }
+  const row = e.target.closest("[data-entry]"); if (row) { ui.editing = ui.editing === +row.dataset.entry ? null : +row.dataset.entry; renderLog(); }
+});
+/* ---------- backup file ---------- */
+const allData = () => ({ tally, log, stock, prep, setups: P.setups, spots: P.spots, lakeNotes: P.lakeNotes, lakeWater: P.lakeWater });
+async function backupNow() {
+  const now = Date.now(), text = JSON.stringify(packBackup(allData(), now)), d = new Date(now);
+  const fname = `tackle-box-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+  let done = false;
+  try { const f = new File([text], fname, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "Tackle box backup" }); done = true; } }
+  catch (err) { if (err && err.name === "AbortError") return; }
+  if (!done) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = fname; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  store.set("ttb.backup", { t: now, n: log.length }); renderLog(); toast("Backup made. Keep the file somewhere off this phone.");
+}
+function loadBackup(text) {
+  const b = readBackup(text); if (!b) { toast("That isn't a tackle box backup file."); return; }
+  const m = mergeCatches({ tally, log, stock, prep }, b); tally = m.tally; log = m.log; stock = m.stock; prep = m.prep;
+  let lakes = 0;
+  for (const raw of b.spots) { const s2 = cleanSpot(raw); if (s2 && P.spots.length < 8 && !P.spots.some((x) => keyOf(x) === keyOf(s2))) { P.spots.push(s2); lakes++; } }
+  for (const [k, v] of Object.entries(b.lakeNotes)) if (!P.lakeNotes[k] && P.spots.some((x) => keyOf(x) === k)) P.lakeNotes[k] = v;
+  for (const [k, v] of Object.entries(b.lakeWater)) if (!P.lakeWater[k] && (v === "clear" || v === "stained")) P.lakeWater[k] = v;
+  if (b.setups) { P.setups = cleanSetups([...P.setups, ...b.setups.filter((x) => !P.setups.some((y) => y.id === x.id || y.name.toLowerCase() === x.name.toLowerCase()))]); }
+  if (!P.spot && P.spots.length) P.spot = P.spots[0];
+  saveCatches(); saveStock(); savePrep(); savePrefs(); renderToday(); renderBoxes(); renderPrep(); renderPre(); renderLog();
+  toast(`Loaded. ${m.added} fish${lakes ? " and " + lakes + (lakes === 1 ? " lake" : " lakes") : ""} added. Nothing was removed.`);
+}
+$("bakBtn").addEventListener("click", backupNow);
+$("bakLoad").addEventListener("click", () => $("bakFile").click());
+$("bakFile").addEventListener("change", async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; if (f.size > 2e6) { toast("That file is too big to be a backup."); return; } try { loadBackup(await f.text()); } catch { toast("Couldn't read that file."); } });
 
 /* ---------- weather ---------- */
 const hourName = (t, off) => { const h = new Date(t + off * 1000).getUTCHours(); return ((h + 11) % 12) + 1 + (h >= 12 ? " pm" : " am"); };
@@ -1079,8 +1226,8 @@ async function settleOffline() {
 }
 
 /* ---------- start ---------- */
-showTab((location.hash || "").slice(1) || "today"); renderToday(); renderBoxes(); renderPrep(); renderPre();
-window.TTB = { P, ui, VERSION, refresh, renderToday, wxLoad, spot, caught, findMe, get log() { return log; }, get tally() { return tally; } };
+showTab((location.hash || "").slice(1) || "today"); renderToday(); renderBoxes(); renderPrep(); renderPre(); renderLog();
+window.TTB = { P, ui, VERSION, refresh, renderToday, wxLoad, spot, caught, findMe, loadBackup, allData, get log() { return log; }, get tally() { return tally; } };
 settleOffline();
 addEventListener("online", () => refresh(true));
 { const s = spot(); if (s && LIVE && (!fresh(s, 3 * HOUR) || P.spots.some((o) => !fresh(o, 12 * HOUR)))) setTimeout(() => refresh(true), 1200); }
