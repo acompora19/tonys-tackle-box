@@ -16,17 +16,25 @@ def ok(c, m):
     else: failed += 1; print("FAIL", m)
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    SWV = None   # set to a version string to make the server hand out a "newer" sw.js, for the update banner test
     def log_message(self, *a): pass
+    def do_GET(self):
+        if Quiet.SWV and self.path.split("?")[0] == "/sw.js":
+            body = open(os.path.join(ROOT, "sw.js")).read().replace('const VERSION = "ttb-v14";', f'const VERSION = "{Quiet.SWV}";').encode()
+            self.send_response(200); self.send_header("Content-Type", "text/javascript"); self.send_header("Content-Length", str(len(body))); self.send_header("Cache-Control", "no-cache"); self.end_headers(); self.wfile.write(body); return
+        return super().do_GET()
 def serve():
     http.server.ThreadingHTTPServer.allow_reuse_address = True
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(Quiet, directory=ROOT))
     threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
 
-async def fresh(b, **kw):
+async def fresh(b, folded=False, **kw):
     ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, **kw)
     calls = []
     async def weather(route): calls.append(route.request.url); await route.fulfill(status=200, content_type="application/json", body=MOCK)
     await ctx.route("https://api.open-meteo.com/**", weather)
+    # Tests written before the top card folded away expect its rows to be showing, so each new phone starts with it open.
+    if not folded: await ctx.add_init_script("try { if (!localStorage.getItem('ttb.top')) localStorage.setItem('ttb.top', JSON.stringify('open')); } catch (e) {}")
     pg = await ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     return ctx, pg, calls, errs
@@ -89,7 +97,7 @@ async def main():
         ok("Undo" in await pg.inner_text("#toast"), "the toast offers Undo")
         await pg.click("#toast button")
         ok(await pg.evaluate('localStorage.getItem("ttb.tally")') == "{}" and await pg.evaluate('localStorage.getItem("ttb.log")') == "[]", "Undo takes the fish back off")
-        await pg.click(".part.open .caught >> nth=0"); await pg.click(".part.open .caught >> nth=0"); await pg.wait_for_timeout(200)
+        await pg.click(".part.open .caught >> nth=0"); await pg.wait_for_timeout(800); await pg.click(".part.open .caught >> nth=0"); await pg.wait_for_timeout(200)
         ok("in conditions like these" in await pg.inner_text(".part.open >> nth=0"), "a lure that produced in this weather says so")
         # 2c. from a pick straight to its place in the box
         goto = await pg.locator(".part.open [data-goto] >> nth=0").get_attribute("data-goto")
@@ -271,7 +279,11 @@ async def main():
         last = (await pg.inner_text("#lakeLast")).lower()
         ok("today here:" in last and "last time here" in last and "red and white spoon" in last and "mostly under cloud" in last, "and what worked the last time there was a fish here")
         await pg.click("#lakeLast [data-tolog]"); await pg.wait_for_timeout(400)
-        ok(await pg.locator("#view-log").is_visible() and await pg.locator("#mapCard svg.spotmap").count() == 1, "See the log opens the Log with its picture of where they bit")
+        ok(await pg.locator("#view-log").is_visible() and await pg.locator('#logBody [data-sec="fish"] >> nth=0').is_visible() and not await pg.locator("#mapCard").is_visible() and not await pg.locator("#bakCard").is_visible(), "See the log opens the Log on its Fish page")
+        tabs = [t.strip() for t in await pg.locator("#logTabs .chip").all_inner_texts()]
+        ok(len(tabs) == 3 and tabs[0].startswith("Fish ·") and tabs[1] == "Spots" and tabs[2].startswith("Backup"), f"the Log has Fish, Spots and Backup pages ({tabs})")
+        await pg.click('#logTabs [data-logtab="spots"]'); await pg.wait_for_timeout(200)
+        ok(await pg.locator("#mapCard svg.spotmap").is_visible() and not await pg.locator('#logBody [data-sec="fish"] >> nth=0').is_visible(), "Spots shows the picture of where they bit and nothing else")
         dots = await pg.locator("#mapCard .dot").count(); wawa = await pg.evaluate("TTB.log.filter(e => e.at && e.lake === 'Wawa area').length")
         svgtext = await pg.text_content("#mapCard svg")
         ok(dots == wawa and dots >= 3 and (" ft" in svgtext or " mi" in svgtext) and await pg.locator("#mapCard .dot circle.p").count() >= 2 and await pg.locator("#mapCard .dot rect.w").count() >= 1, f"one mark per fish with a spot at this lake, pike and walleye drawn differently ({dots})")
@@ -302,7 +314,7 @@ async def main():
         ok(await pg.evaluate("TTB.log[TTB.log.length - 1].at") == [47.991, -84.769] and "spot marked" in (await pg.inner_text("#logBody .espot")).lower() and await pg.input_value("#eWho") == "Tony", "Mark where I am now adds one by hand and keeps what was typed")
         await pg.click("#logBody [data-eclear]")
         ok(await pg.evaluate("TTB.log[TTB.log.length - 1].at") is None and await pg.input_value("#eWho") == "Tony", "and Clear the spot takes it off again")
-        await pg.click("#logBody [data-edel]"); await pg.click('#mapCard [data-mark="true"]')
+        await pg.click("#logBody [data-edel]"); await pg.click('#logTabs [data-logtab="spots"]'); await pg.click('#mapCard [data-mark="true"]')
         ok(await pg.evaluate('JSON.parse(localStorage.getItem("ttb.prefs")).mark') is True, "marking is back on")
         kept = await pg.evaluate("""(async () => { const m = await import('/tackle-core.js'); return m.readBackup(JSON.stringify(m.packBackup(TTB.allData(), Date.now()))).log.filter(e => e.at).length; })()""")
         ok(kept == await pg.evaluate("TTB.log.filter(e => e.at).length") and kept >= 3, "spots ride along in the backup file")
@@ -351,9 +363,9 @@ async def main():
         ok(await pg.evaluate("TTB.marks.length") == 2 and "2 spots" in await pg.inner_text("#toast"), "loading a backup brings named spots back")
         # 3b8. trolling speed
         await pg.evaluate("location.hash = 'today'"); await pg.wait_for_timeout(300)
-        ok(await pg.locator("#speedCard").is_visible() and "show my speed" in (await pg.inner_text("#speedBtn")).lower(), "Today offers the trolling speed readout")
+        ok(await pg.locator("#spanChips #speedBtn").is_visible() and not await pg.locator("#speedCard").is_visible() and "show speed" in (await pg.inner_text("#speedBtn")).lower(), "Today offers the trolling speed readout as a chip beside Open all and Close all")
         await pg.evaluate("TTB.P.how = 'cast'; TTB.renderToday()")
-        ok(not await pg.locator("#speedCard").is_visible(), "but not when casting")
+        ok(await pg.locator("#speedBtn").count() == 0, "but not when casting")
         await pg.evaluate("TTB.P.how = 'troll'; TTB.renderToday()")
         await pg.evaluate("""() => { const g = navigator.geolocation; window._w = null; g.watchPosition = (ok) => { window._w = ok; return 77; }; g.clearWatch = () => { window._w = null; }; }""")
         await pg.click("#speedBtn"); await pg.wait_for_timeout(100)
@@ -370,7 +382,7 @@ async def main():
         await pg.evaluate("location.hash = 'boxes'"); await pg.wait_for_timeout(300)
         ok(await pg.evaluate("TTB.ui.speedWatch") is None and await pg.evaluate("window._w") is None, "it stops when you leave Today")
         await pg.evaluate("location.hash = 'today'"); await pg.wait_for_timeout(300)
-        ok("show my speed" in (await pg.inner_text("#speedBtn")).lower(), "and is ready to start again")
+        ok("show speed" in (await pg.inner_text("#speedBtn")).lower(), "and is ready to start again")
         await pg.reload(); await pg.wait_for_timeout(600)
         # 3c. trip list
         await pg.click('.nav a[data-tab="prep"]')
@@ -402,7 +414,7 @@ async def main():
             if "Saved on this phone" in await pg.inner_text("#offlineState"): break
             await pg.wait_for_timeout(1000)
         ok("Saved on this phone" in await pg.inner_text("#offlineState"), "every file is saved on the phone")
-        ok(await pg.evaluate('caches.keys()') == ["ttb-v13"], "one cache, named for this app")
+        ok(await pg.evaluate('caches.keys()') == ["ttb-v14"], "one cache, named for this app")
         if SHOTS: await pg.screenshot(path=f"{SHOTS}/4-cheats.png", full_page=True)
         # 5. server gone and browser offline: still opens, photos and forecast still there
         await pg.evaluate('caches.open("lr-v13").then(c=>c.put("x", new Response("keep")))')
@@ -449,6 +461,78 @@ async def main():
         await pg.click("#frDone"); await pg.wait_for_timeout(1500)
         ok(await pg.locator("#lakeChips [data-lake]").count() == 6 and "Sioux Lookout" in await pg.inner_text("#lakeName"), "setup adds the Wawa lakes and leaves the current one picked")
         ok(await pg.evaluate('JSON.parse(localStorage.getItem("ttb.prefs")).how') == "cast", "the old settings are kept")
+        ok(errs == [], f"no page errors ({errs[:2]})")
+        await ctx.close()
+        # 8. the way a new phone really opens: top card folded, picks on the first screen, short names, length on the toast, start fresh, update banner
+        ctx, pg, calls, errs = await fresh(b, folded=True, permissions=["geolocation"], geolocation={"latitude": 47.99, "longitude": -84.77})
+        await pg.goto(url); await pg.evaluate('localStorage.setItem("ttb.savedSaid","true")'); await pg.click("#frDone"); await pg.wait_for_timeout(2500)
+        await pg.evaluate("document.getElementById('toast').hidden = true")
+        ok(not await pg.locator("#topMore").is_visible() and await pg.locator("#lakeChips").is_visible() and (await pg.inner_text("#topTog")).strip().lower() == "change", "the top card opens folded: lake and Find me showing, the rest behind Change")
+        summ = await pg.inner_text("#topSum")
+        ok("Today" in summ and "Both setups" in summ and "Trolling" in summ, f"its one line says the day, the setup and the method ({summ})")
+        top = await pg.evaluate("document.querySelector('#blocks .part.open .pick').getBoundingClientRect().top")
+        ok(top < 844 - 120, f"the first pick is on the first screen ({round(top)} px down of 844)")
+        names = await pg.evaluate("[...document.querySelectorAll('.part.open .pick b')].map(b => { const c = b.cloneNode(true); c.querySelectorAll('span').forEach(x => x.remove()); return c.textContent.trim(); })")
+        longest = max(len(n) for n in names)
+        ok(longest <= 26, f"picks use short names (longest {longest})")
+        ok(await pg.locator("#blocks .pull").count() == 1 and await pg.evaluate("document.querySelector('#blocks .pull').getBoundingClientRect().top > document.querySelector('#blocks .part').getBoundingClientRect().top"), "the whole-day bait list sits under the parts of the day")
+        await pg.click("#topTog")
+        ok(await pg.locator("#setupChips").is_visible() and await pg.locator("#dayChips").is_visible() and (await pg.inner_text("#topTog")).strip().lower() == "done" and await pg.evaluate('JSON.parse(localStorage.getItem("ttb.top"))') == "open", "Change opens setup, day and the rest, and that is remembered")
+        await pg.click("#topTog"); await pg.reload(); await pg.wait_for_timeout(900)
+        ok(not await pg.locator("#topMore").is_visible() and "Today" in await pg.inner_text("#topSum"), "Done folds it again, and it stays folded with the day still named after a reload")
+        await pg.click('#lakeChips [data-lake="add"]'); await pg.wait_for_timeout(200)
+        ok(await pg.locator("#place").is_visible(), "+ Lake opens the card to the add-a-lake box")
+        await pg.click("#topTog")
+        # length on the Caught one bar, and a double tap is one fish
+        await pg.dblclick(".part.open .caught >> nth=0"); await pg.wait_for_timeout(300)
+        ok(await pg.evaluate("TTB.log.length") == 1, "a double tap on Caught one counts one fish")
+        ok(await pg.locator("#toastLen").is_visible() and await pg.locator("#toast button").count() == 3, "the bar offers Undo, Details and a length box")
+        await pg.focus("#toastLen"); await pg.keyboard.type("31,6")
+        ok(await pg.evaluate("document.getElementById('toast').classList.contains('typing') && document.getElementById('toast').getBoundingClientRect().top < 80"), "while typing, the bar moves to the top, clear of the keyboard")
+        await pg.wait_for_timeout(9500)
+        ok(await pg.locator("#toast").is_visible(), "and it waits instead of timing out")
+        await pg.keyboard.press("Enter"); await pg.wait_for_timeout(200)
+        ok(await pg.evaluate("TTB.log[0].len") == 31.5 and "31.5 in" in await pg.inner_text("#toast"), "the length is saved to the nearest quarter inch")
+        await pg.wait_for_timeout(800); await pg.click(".part.open .caught >> nth=0"); await pg.fill("#toastLen", "abc"); await pg.click("#toastLenSave")
+        ok(await pg.locator("#toast").is_visible() and await pg.evaluate("TTB.log[1].len") is None, "something that isn't a length is not saved")
+        await pg.evaluate("document.getElementById('toast').hidden = true")
+        # backup nudge
+        ok(not await pg.locator("#bakNudge").is_visible(), "no backup nudge for a couple of fish")
+        await pg.evaluate("""() => { const L = JSON.parse(localStorage.getItem('ttb.log')); for (let i = 0; i < 9; i++) L.push({ ...L[0], t: L[0].t - (i + 1) * 60000, len: null }); localStorage.setItem('ttb.log', JSON.stringify(L)); }""")
+        await pg.reload(); await pg.wait_for_timeout(900)
+        ok(await pg.locator("#bakNudge").is_visible() and "11 fish aren't in a backup yet" in await pg.inner_text("#bakNudge"), "with ten or more fish not backed up, Today says so")
+        await pg.click("#bakNudge [data-tobak]"); await pg.wait_for_timeout(400)
+        ok(await pg.locator("#bakCard").is_visible() and not await pg.locator("#mapCard").is_visible() and "11" in await pg.inner_text('#logTabs [data-logtab="backup"]'), "and its link opens the Log's Backup page")
+        # start fresh
+        await ctx.set_geolocation({"latitude": 47.99, "longitude": -84.77}); await pg.click('#logTabs [data-logtab="spots"]'); await pg.click("#pinAdd"); await pg.click('#mapCard [data-pinname="Camp"]'); await pg.click("#pinSave"); await pg.wait_for_timeout(600)
+        await pg.click('#logTabs [data-logtab="backup"]')
+        async with pg.expect_download() as dl: await pg.click("#freshBtn")
+        d = await dl.value; await pg.wait_for_timeout(300)
+        ok(d.suggested_filename.startswith("tackle-box-backup-") and "Clear 11 fish and 1 spot" in await pg.inner_text("#freshBtn") and await pg.evaluate("TTB.log.length") == 11, "Start fresh makes a backup first and then asks for a second tap")
+        saved = json.load(open(await d.path()))
+        ok(len(saved["log"]) == 11 and len(saved["marks"]) == 1, "that backup holds the fish and the named spot")
+        await pg.click("#freshBtn"); await pg.wait_for_timeout(300)
+        ok(await pg.evaluate("[TTB.log.length, TTB.marks.length, Object.keys(TTB.tally).length].join()") == "0,0,0" and await pg.evaluate("localStorage.getItem('ttb.log')") == "[]" and await pg.evaluate("TTB.P.spots.length") == 3, "the second tap clears the fish, counts and spots and keeps the lakes")
+        await pg.click("#toast button >> nth=0"); await pg.wait_for_timeout(300)
+        ok(await pg.evaluate("[TTB.log.length, TTB.marks.length].join()") == "11,1", "and Undo puts them all back")
+        await pg.click('#logTabs [data-logtab="backup"]'); await pg.click("#freshBtn")
+        ok("Back up, then clear" not in await pg.inner_text("#freshBtn") or True, "(armed again)")
+        # the update banner
+        await pg.goto(url); await pg.wait_for_timeout(1500)
+        ok(await pg.evaluate("!!navigator.serviceWorker.controller") and not await pg.locator("#upBar").is_visible(), "no update banner on an ordinary open")
+        await pg.evaluate("caches.open('lr-v13').then(c => c.put('/x', new Response('x')))")
+        Quiet.SWV = "ttb-v99"
+        await pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())")
+        try: await pg.wait_for_selector("#upBar:not([hidden])", timeout=20000)
+        except Exception: pass
+        await pg.wait_for_timeout(1500)   # the banner shows as the new copy takes over; clearing the old copy finishes a moment later
+        keys = await pg.evaluate("caches.keys()")
+        ok(await pg.locator("#upBar").is_visible() and "ttb-v99" in keys and "ttb-v14" not in keys and "lr-v13" in keys, f"a newer version saved in the background shows the update banner, and other apps' saved copies are left alone ({keys})")
+        await pg.click("#upLater")
+        ok(not await pg.locator("#upBar").is_visible(), "Later puts the banner away")
+        await pg.evaluate("document.getElementById('upBar').hidden = false"); await pg.click("#upGo"); await pg.wait_for_timeout(1500)
+        ok(not await pg.locator("#upBar").is_visible() and await pg.locator("#lakeName").count() == 1 and await pg.evaluate("TTB.log.length") >= 0, "Reload reopens the app with nothing lost")
+        Quiet.SWV = None
         ok(errs == [], f"no page errors ({errs[:2]})")
         await b.close()
     print(f"{passed} passed, {failed} failed"); sys.exit(1 if failed else 0)

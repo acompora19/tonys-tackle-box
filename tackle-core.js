@@ -634,6 +634,16 @@ export function hereInView(pts, here) {
   return wayTo(c, a).m <= Math.max(1200, span * 4);
 }
 
+/* ---------- short names ---------- */
+// What a bait is called where room is tight (a pick, a log row). The full name stays on the bait's own page and in the boxes.
+const BRIEF = { weedless: "Weedless spoons", "orange-spoon": "Orange hammered spoon", "hair-spoons": "Silver hair spoons", "diamond-m": "Yellow five of diamonds", "red-sb": "Red spinnerbait",
+  "mepps-ft": "Mepps Aglia, firetiger", "mepps-gold": "Mepps Aglia, gold", "mepps-silver": "Mepps #3, silver", squirrel: "Mepps #3, squirrel tail", "big-silver-buck": "Dark bucktail spinner",
+  "wc-sb": "White spinnerbaits", "orange-sb": "Orange spinnerbait", "big-willow": "Big willow spinnerbait", "minnow-nat": "Long minnows, natural", "minnow-bright": "Long minnows, bright",
+  "minnow-redhead": "Red-head minnow", topwater: "Spook Jr and popper", squeaky: "Squeaky Pete, 9 inch", magnum: "Rapala Magnum", muskykiller: "Musky Killer", rw5: "Mepps #5, red and white",
+  "diamond-big": "Big five of diamonds", flicker: "Flicker Minnow 9D", "perch-crank": "Perch Rapala diver", "perch-minnow": "Small perch minnow", banana: "Banana plug", rattle: "Rattle bait",
+  "other-cranks": "Craw and pink cranks", jigs: "Jig heads", "paddle-tails": "Paddle tails", wirerig: "Wire spinner rig", leaders12: "Black wire leaders, 12 in", swivels: "Ball bearing swivels" };
+export const brief = (l) => (l ? BRIEF[l.id] || l.n : "");
+
 /* ---------- named spots and trolling speed ---------- */
 /** Spots Tony names himself (a launch, a weed edge): [{id, name, at, lake, t}], up to 60. Anything malformed is dropped. */
 export function cleanMarks(list) {

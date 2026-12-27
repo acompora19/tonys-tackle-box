@@ -204,6 +204,11 @@ details.loc summary{font-weight:400;font-size:14px;color:var(--muted);text-decor
       <button class="btn" id="wxUpdate" type="button">Update forecast</button>
     </div>
     <div class="lakes" id="lakeChips" role="group" aria-label="Lake"></div>
+    <div class="toprow"><p class="topsum" id="topSum"></p><button type="button" class="minibtn" id="topTog" aria-expanded="false" aria-controls="topMore">Change</button></div>
+    <p class="lastline" id="lastShort" hidden></p>
+    <p class="noteshort" id="noteShort" hidden></p>
+    <p class="nudge" id="bakNudge" hidden></p>
+    <div id="topMore" hidden>
     <div class="setuprow"><p class="lbl">Setup</p><div class="lakes" id="setupChips" role="group" aria-label="Which rod and reel you are using"></div></div>
     <div class="setupedit" id="setupEdit" hidden></div>
     <div class="days" id="dayChips" role="group" aria-label="Day"></div>
@@ -230,6 +235,7 @@ details.loc summary{font-weight:400;font-size:14px;color:var(--muted);text-decor
       <p class="note" id="locMsg" style="margin-top:8px"></p>
       <div class="loc-list" id="lakeRemove"></div>
     </details>
+    </div>
     </div>
   </div>
 
@@ -371,6 +377,37 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .eedit .two{display:grid;grid-template-columns:110px 1fr;gap:8px}
 .toast button+button{margin-left:8px}
 .pick .lo{display:block;font-size:13.5px;margin-top:3px;font-weight:600}
+button,.chip,.nav a,summary,.tag{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mast .mast-in{padding:8px 16px 7px;align-items:center}
+.mast h1{font-size:23px;line-height:1.1;white-space:nowrap}
+.mast .label{margin-top:1px;font-size:.62rem}
+.mast a{padding:10px 9px}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.topsum{margin:0;font-weight:600;font-size:15px;line-height:1.3}
+.minibtn{flex:none;font-family:var(--font-label);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--ink);border-radius:4px;padding:9px 10px;min-height:40px;background:none;color:var(--ink);white-space:nowrap}
+.minibtn[aria-expanded="true"]{background:var(--ink);color:var(--paper)}
+.noteshort{margin:0;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nudge{margin:0;font-size:14px}
+#topMore{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--rule);padding-top:10px}
+.pick-acts .tag,button.see{min-height:40px}
+.toolrow .chip{flex:1 1 auto;text-align:center;white-space:nowrap}
+.lastline .linkbtn{padding:6px 4px}
+.pick-acts button.tag{padding-top:9px;padding-bottom:9px}
+.pull summary{padding:9px 0}
+.prelist div span:first-child{flex:0 0 auto;max-width:58%}
+.upbar{position:fixed;left:12px;right:12px;max-width:596px;margin:0 auto;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:250;background:var(--accent);color:var(--on-accent);border-radius:4px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.upbar span{flex:1}
+.upbar button{border:1px solid currentColor;background:none;color:inherit;border-radius:4px;padding:6px 12px;min-height:40px;font-weight:600}
+.upbar #upGo{background:var(--on-accent);color:var(--accent);border-color:var(--on-accent)}
+.toast{left:12px!important;right:12px;transform:none!important;max-width:596px!important;margin:0 auto;bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+.toast.typing{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+.toast .tmsg{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.toast .tmsg span{flex:1 1 40%}
+.toast button{margin-left:0!important;min-height:40px}
+.toast .tlen{display:flex;align-items:center;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.toast .tlen label{font-size:14px}
+.toast .tlen input{width:6.2em;font:inherit;font-size:16px;padding:7px 8px;min-height:40px;border-radius:4px;border:1px solid currentColor;background:var(--paper);color:var(--ink)}
+.fresh{border-top:1px solid var(--rule);margin-top:14px;padding-top:12px}
 .speed{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .speed .big{font-family:var(--font-body);font-weight:600;font-size:2.1rem;line-height:1;font-variant-numeric:tabular-nums;min-width:4.6ch}
 .speed .big small{font-size:1rem;font-weight:400;color:var(--muted);margin-left:4px}
@@ -401,13 +438,18 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .linetab{width:100%;border-collapse:collapse;margin:6px 0}.linetab td,.linetab th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid var(--rule);font-size:15px}.linetab th{font-family:var(--font-label);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-top:0}
 </style>
 <section class="view" id="view-log" hidden>
+  <div class="chips morebar" id="logTabs" role="group" aria-label="Parts of the log"></div>
   <div id="logBody" class="view"></div>
-  <div class="card logcard">
+  <div class="card logcard" id="bakCard" data-sec="backup">
     <h3>Back up</h3>
     <p class="note" id="bakState"></p>
     <div class="foot" style="margin-top:8px"><div class="row"><button class="btn" id="bakBtn" type="button">Back up everything</button><button class="btn ghost" id="bakLoad" type="button">Load a backup</button></div></div>
     <input type="file" id="bakFile" accept="application/json,.json,text/plain" hidden>
     <p class="note" style="margin-top:8px">One small file with your catches, fish counts, lakes and their notes, setups, restock marks and trip list. Save it to Files or text it to yourself. Loading a backup only adds what's missing. It never removes anything.</p>
+    <div class="fresh"><h3>Start fresh for the trip</h3>
+      <p class="note">Clears every fish, fish count and named spot, like the ones you logged at home while trying the app. Your lakes, notes, setups, restock marks and trip list stay. A backup is made first.</p>
+      <div class="foot" style="margin-top:8px"><div class="row"><button class="btn ghost" id="freshBtn" type="button">Back up, then clear</button></div></div>
+      <p class="note" id="freshMsg" style="margin-top:8px" hidden></p></div>
   </div>
 </section>
 <section class="view" id="view-prep" hidden>
@@ -518,6 +560,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 
 </main>
 
+<div class="upbar" id="upBar" hidden><span>A new version is ready.</span><button type="button" id="upGo">Reload</button><button type="button" id="upLater">Later</button></div>
 <nav class="nav" aria-label="Sections">
   <a href="#today" data-tab="today">Today</a>
   <a href="#boxes" data-tab="boxes">Boxes</a>
@@ -555,13 +598,13 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, LAKES, PREP, PREP_GROUPS, CLASSES, CLASS_NOTE, DEFAULT_SETUPS, cleanSetups, bestSetup, rigFor, cleanStock, catchSummary, packBackup, readBackup, mergeCatches, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, SAMPLE_LABELS, lakeHistory, wayTo, distWords, compass8, plotSpots, hereInView, lineOut, LINE_ANGLE, SNAP_3OZ, cleanAt, cleanMarks, trollMph, speedMph, speedFit } from "./tackle-core.js";
+import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, LAKES, PREP, PREP_GROUPS, CLASSES, CLASS_NOTE, DEFAULT_SETUPS, cleanSetups, bestSetup, rigFor, cleanStock, catchSummary, packBackup, readBackup, mergeCatches, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, SAMPLE_LABELS, lakeHistory, wayTo, distWords, compass8, plotSpots, hereInView, lineOut, LINE_ANGLE, SNAP_3OZ, cleanAt, cleanMarks, trollMph, speedMph, speedFit, brief } from "./tackle-core.js";
 import { HOUR, MIN, DAY, forecastUrl, geocodeUrl, packForecast, validPack, spotKey, cleanSpot, placeToSpot, hourIndex, hourAt, boatLevel, BOAT_WORDS, dayRows, lightTimes, moon, moonDay, compassWord, windOnto, skyWord, trendWord, trendMeans, isStorm, pressureSeries } from "./weather-core.js";
 import { HOT, PH } from "./photos.js";
 import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v13";
+const VERSION = "ttb-v14";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);
@@ -601,7 +644,7 @@ const saveStock = () => { stock = cleanStock(stock); store.set("ttb.stock", stoc
 const goneMap = () => Object.fromEntries(Object.entries(stock).filter(([, v]) => v.s === "out").map(([k]) => [k, true]));
 // opened: which parts of the day are opened up (null = the usual: the current one, or all of them if that was asked for).
 // blocks: the parts of the day on screen. cond: the conditions right now, if a forecast covers now.
-const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [], opened: null, blocks: [], cond: null, jump: null, fr: null, renaming: null, dayPicked: false, geoAge: 30000, markAge: 10000, here: null, watch: null, mapLake: null, mapSel: null, mapPin: null, pinForm: false, speedWatch: null, fixes: [], speedTick: null };   // geoAge: how old a location fix may be, in ms
+const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [], opened: null, blocks: [], cond: null, jump: null, fr: null, renaming: null, dayPicked: false, geoAge: 30000, markAge: 10000, here: null, watch: null, mapLake: null, mapSel: null, mapPin: null, pinForm: false, logTab: "fish", top: null, freshArmed: 0, lastCatch: null, reloading: false, speedWatch: null, fixes: [], speedTick: null };   // geoAge: how old a location fix may be, in ms
 const savePrefs = () => store.set("ttb.prefs", P);
 const saveCatches = () => { store.set("ttb.tally", tally); store.set("ttb.log", log); };
 // Liar's Ruler lives at the same address, so its saved spot and forecast can be read here. Nothing of its is ever changed.
@@ -624,12 +667,29 @@ function wxSave(s, pack, fetched) {
 store.set("ttb.lures", LURES.filter((l) => !l.tool).map((l) => ({ id: l.id, n: l.n, box: l.box })));
 
 let toastT = 0;
-function toast(msg, undo, more) {
-  const t = $("toast"); t.textContent = msg;
-  const btn = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = () => { t.hidden = true; fn(); }; t.appendChild(b); };
+/**
+ * The message bar above the bottom buttons. undo and more add buttons. len, when given, adds an inches box (for a fish just counted)
+ * and is called with the number. While that box is in use the bar moves to the top of the screen, clear of the keyboard, and waits.
+ */
+function toast(msg, undo, more, len) {
+  const t = $("toast"); t.textContent = ""; t.classList.remove("typing");
+  const top = document.createElement("div"), sp = document.createElement("span"); top.className = "tmsg"; sp.textContent = msg; top.appendChild(sp); t.appendChild(top);
+  const hide = () => { t.hidden = true; t.classList.remove("typing"); }, arm = (ms) => { clearTimeout(toastT); toastT = setTimeout(hide, ms); };
+  const btn = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = () => { hide(); fn(); }; top.appendChild(b); };
   if (undo) btn("Undo", undo); if (more) btn(more[0], more[1]);
-  t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, undo ? 6500 : 3200);
+  if (len) {
+    const row = document.createElement("div"); row.className = "tlen";
+    row.innerHTML = '<label for="toastLen">Length</label><input id="toastLen" inputmode="decimal" autocomplete="off" placeholder="inches" maxlength="5" enterkeyhint="done"><button type="button" id="toastLenSave">Save</button>';
+    t.appendChild(row);
+    const inp = row.querySelector("input"), save = () => { const v = parseFloat(inp.value.replace(",", ".")); if (!(v > 0 && v < 100)) { inp.focus(); return; } hide(); len(v); };
+    inp.onfocus = () => { clearTimeout(toastT); t.classList.add("typing"); };
+    inp.onblur = () => { setTimeout(() => { if (!t.hidden && !inp.value && document.activeElement !== inp) { t.classList.remove("typing"); arm(4000); } }, 150); };
+    inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } };
+    row.querySelector("button").onclick = save;
+  }
+  t.hidden = false; arm(len ? 9000 : undo ? 6500 : 3200);
 }
+
 
 /* ---------- forecast ---------- */
 const SAMPLE = LIVE ? null : { pack: samplePack(Date.now()), fetched: Date.now(), sample: true };
@@ -652,7 +712,7 @@ const fresh = (s, ms) => { const c = wxLoad(s); return !!c && Date.now() - c.fet
 async function refresh(quiet, every) {
   const s = spot();
   if (!LIVE) { if (!quiet) toast("This preview can't reach the weather. The installed app can."); return false; }
-  if (!s) { if (!quiet) { $("locBox").open = true; toast("Pick a lake first."); } return false; }
+  if (!s) { if (!quiet) { openTop(); $("locBox").open = true; toast("Pick a lake first."); } return false; }
   if (ui.busy) return false;
   if (navigator.onLine === false) { if (!quiet) toast("No signal right now. The saved forecast is still here."); return false; }
   ui.busy = true; const btns = [$("wxUpdate"), $("preBtn")], say = (t) => btns.forEach((b) => { b.disabled = true; b.textContent = t; });
@@ -706,7 +766,7 @@ function clock(t, off) { const d = new Date(t + off * 1000), h = d.getUTCHours()
 function dayLabel(t, off, i) { const d = new Date(t + off * 1000 + 12 * HOUR); return (i === 0 ? "Today, " : "") + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
 function pickHtml(p, sp, ci, tie) {
   const l = p.l, b = boxOf(l);
-  return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${tie ? '<span class="swap">Tie on</span>' : ""}${p.line ? `<span class="lineno" data-lineno="${p.line}">Line ${p.line}</span>` : ""}${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span>${p.line && lineOut(l) ? `<span class="lo">${esc(lineOut(l).short)}</span>` : ""}</span></button>
+  return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${tie ? '<span class="swap">Tie on</span>' : ""}${p.line ? `<span class="lineno" data-lineno="${p.line}">Line ${p.line}</span>` : ""}${esc(brief(l))}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span>${p.line && lineOut(l) ? `<span class="lo">${esc(lineOut(l).short)}</span>` : ""}</span></button>
     <div class="pick-acts"><button type="button" class="tag ${b.id}" data-goto="${l.id}" aria-label="Show it in ${esc(b.name)}">${esc(b.name)} ›</button>${rodChip(l)}${stockTag(l)}${fishN(l)}<button type="button" class="caught" data-caught="${l.id}" data-sp="${sp}" data-ci="${ci}" aria-label="Caught one on ${esc(l.n)}">+ Caught one</button></div></li>`;
 }
 const condWords = (c) => { const a = [SKY[c.sky], c.eye ? WIND[c.wind] : WIND[c.wind] + " " + c.windMph + " mph", TREND[c.trend]]; if (c.temp != null) a.push(c.temp + "°F"); return a; };
@@ -786,17 +846,40 @@ $("lakeNotes").addEventListener("click", (e) => {
   if (b.dataset.note === "save") { const v = ($("noteIn").value || "").replace(/[ \t]+\n/g, "\n").trim().slice(0, 800); if (v) P.lakeNotes[keyOf(s)] = v; else delete P.lakeNotes[keyOf(s)]; savePrefs(); }
   ui.noting = null; renderNotes();
 });
+/**
+ * The top card stays folded to the lake, the lake chips and one line saying the day, setup and method, so the picks are on the first
+ * screen. Change opens the rest (setup, day, how you fish, notes, adding lakes). It remembers how you left it.
+ */
+function renderTop() {
+  if (ui.top == null) ui.top = store.get("ttb.top", "closed") === "open" ? "open" : "closed";
+  const open = ui.top === "open", more = $("topMore"), tog = $("topTog");
+  more.hidden = !open; tog.setAttribute("aria-expanded", String(open)); tog.textContent = open ? "Done" : "Change";
+  const lit = (id) => { const b = document.querySelector(`#${id} [aria-pressed="true"]`); return b ? b.textContent.trim() : ""; };
+  const setupWord = lit("setupChips"), eye = P.mode === "eye" || !$("dayChips").children.length;
+  $("topSum").textContent = open ? "Setup, day and how you're fishing" : [eye ? "Set by eye" : lit("dayChips"), setupWord === "Both" || setupWord === "All" ? setupWord + " setups" : setupWord, wordFor("how"), P.target === "both" ? "" : wordFor("target")].filter(Boolean).join(" · ");
+  const s = spot(), note = s ? (P.lakeNotes[keyOf(s)] || "").replace(/\s+/g, " ").trim() : "";
+  $("noteShort").hidden = open || !note; $("noteShort").textContent = note ? "Notes: " + note : "";
+  $("lastShort").hidden = open || !$("lastShort").textContent;
+  const bak = store.get("ttb.backup", null), since = bak && Number.isFinite(bak.t) ? log.filter((e) => e.t > bak.t).length : log.length;
+  $("bakNudge").hidden = since < 10; $("bakNudge").innerHTML = since >= 10 ? `${since} fish aren't in a backup yet. <button type="button" class="linkbtn" data-tobak>Back up</button>` : "";
+}
+function openTop() { if (ui.top !== "open") { ui.top = "open"; store.set("ttb.top", "open"); renderTop(); } }
+$("topTog").addEventListener("click", () => { ui.top = ui.top === "open" ? "closed" : "open"; store.set("ttb.top", ui.top); renderTop(); if (ui.top === "closed") { $("prefBox").open = false; $("locBox").open = false; } });
+$("noteShort").addEventListener("click", openTop);
+$("bakNudge").addEventListener("click", (e) => { if (e.target.closest("[data-tobak]")) { ui.logTab = "backup"; location.hash = "log"; } });
+$("lastShort").addEventListener("click", (e) => { if (e.target.closest("[data-tolog]")) { ui.logTab = "fish"; location.hash = "log"; } });
 /** What this lake gave up today and the last day there was a fish here, on the lake card. Nothing shows until there is something to say. */
 function renderLast() {
-  const el = $("lakeLast"), s = spot(), cur = current(); if (!s || (cur && cur.sample)) { el.hidden = true; return; }
-  const h = lakeHistory(log, s.name, Date.now(), (t) => new Date(t).toDateString()), nm = (id) => (lureById(id) || { n: id }).n;
-  const baits = (b) => b.map((x) => esc(nm(x.id)) + (x.n > 1 ? " (" + x.n + ")" : "")).join(", "), fish = (n) => n + (n === 1 ? " fish" : " fish");
-  const bits = [];
-  if (h.today) bits.push(`<b>Today here:</b> ${fish(h.today.n)}.`);
-  if (h.last) bits.push(`<b>Last time here</b> (${new Date(h.last.t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}): ${fish(h.last.n)}. ${baits(h.last.baits.slice(0, 2))}.${h.last.sky ? " Mostly under " + SKY_WORD[h.last.sky] + "." : ""}`);
+  const el = $("lakeLast"), sh = $("lastShort"), s = spot(), cur = current(); if (!s || (cur && cur.sample)) { el.hidden = true; sh.hidden = true; sh.textContent = ""; return; }
+  const h = lakeHistory(log, s.name, Date.now(), (t) => new Date(t).toDateString()), nm = (id) => brief(lureById(id)) || id;
+  const baits = (b) => b.map((x) => esc(nm(x.id)) + (x.n > 1 ? " (" + x.n + ")" : "")).join(", "), fish = (n) => n + " fish", day = (t) => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const bits = [], short = [];
+  if (h.today) { bits.push(`<b>Today here:</b> ${fish(h.today.n)}.`); short.push(`<b>Today here:</b> ${fish(h.today.n)}`); }
+  if (h.last) { bits.push(`<b>Last time here</b> (${day(h.last.t)}): ${fish(h.last.n)}. ${baits(h.last.baits.slice(0, 2))}.${h.last.sky ? " Mostly under " + SKY_WORD[h.last.sky] + "." : ""}`); short.push(`<b>Last time</b> (${day(h.last.t)}): ${fish(h.last.n)}, ${esc(nm(h.last.baits[0].id))}`); }
   el.hidden = !bits.length; el.innerHTML = bits.join("<br>") + (bits.length ? ' <button type="button" class="linkbtn" data-tolog>See the log</button>' : "");
+  sh.innerHTML = short.length ? short.join(" · ") + ' <button type="button" class="linkbtn" data-tolog>Log</button>' : "";
 }
-$("lakeLast").addEventListener("click", (e) => { if (e.target.closest("[data-tolog]")) location.hash = "log"; });
+$("lakeLast").addEventListener("click", (e) => { if (e.target.closest("[data-tolog]")) { ui.logTab = "fish"; location.hash = "log"; } });
 /**
  * Boat speed from the phone's GPS, for trolling. Off until asked for, since following the phone costs battery. It compares the
  * speed with what Line 1 and Line 2 of the first open part call for, using each bait's own "troll at" range.
@@ -807,10 +890,10 @@ function speedLines() {
   for (const el of first.querySelectorAll(".pick")) { const tag = el.querySelector("[data-lineno]"), l = lureById(el.dataset.lure); if (!tag || !l || out.some((x) => x.n === tag.dataset.lineno)) continue; const r = trollMph(l); if (r) out.push({ n: tag.dataset.lineno, r }); if (out.length === 2) break; }
   return out;
 }
+const speedWanted = () => !!P.setup && (P.how === "troll" || P.how === "any");
 function renderSpeed() {
-  const card = $("speedCard"), on = ui.speedWatch != null, show = P.setup && (P.how === "troll" || P.how === "any" || on);
-  card.hidden = !show; if (!show) return;
-  if (!on) { card.innerHTML = `<div class="speed"><p class="lbl">Trolling speed</p><button type="button" class="btn ghost" id="speedBtn" aria-pressed="false">Show my speed</button></div><p class="note">Uses the phone's GPS. Works with no signal.</p>`; return; }
+  const card = $("speedCard"), on = ui.speedWatch != null;
+  card.hidden = !on; if (!on) { card.innerHTML = ""; return; }   // when it's off, the button lives in the row of chips above the parts
   const mph = speedMph(ui.fixes, Date.now()), lines = speedLines();
   const word = { ok: ["ok", "good"], slow: ["off", "speed up"], fast: ["off", "slow down"] };
   const fits = mph == null ? "" : lines.map((x) => { const f = speedFit(mph, x.r), w = word[f]; return `<li>Line ${x.n} wants ${x.r[0]} to ${x.r[1]}: <span class="${w[0]}">${w[1]}</span></li>`; }).join("");
@@ -822,12 +905,12 @@ function startSpeed() {
   ui.fixes = [];
   ui.speedWatch = navigator.geolocation.watchPosition((p) => { const at = cleanAt([p.coords.latitude, p.coords.longitude]); if (!at) return;
       ui.fixes.push({ t: Date.now(), at, speed: Number.isFinite(p.coords.speed) && p.coords.speed >= 0 ? p.coords.speed : null }); if (ui.fixes.length > 40) ui.fixes.splice(0, ui.fixes.length - 40); renderSpeed(); },
-    (err) => { if (!err || err.code !== 1) return; stopSpeed(); renderSpeed(); toast("Couldn't get your location. Check that location is allowed for this app."); }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
+    (err) => { if (!err || err.code !== 1) return; stopSpeed(); renderToday(); toast("Couldn't get your location. Check that location is allowed for this app."); }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
   ui.speedTick = setInterval(renderSpeed, 2000);   // so a stalled GPS shows as a dash, not a stale number
   renderSpeed();
 }
-$("speedCard").addEventListener("click", (e) => { if (!e.target.closest("#speedBtn")) return; if (ui.speedWatch != null) { stopSpeed(); renderSpeed(); } else startSpeed(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden && ui.speedWatch != null) { stopSpeed(); renderSpeed(); } });
+document.addEventListener("click", (e) => { if (!e.target.closest("#speedBtn")) return; if (ui.speedWatch != null) { stopSpeed(); renderToday(); } else { startSpeed(); renderToday(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden && ui.speedWatch != null) { stopSpeed(); renderToday(); } });
 function renderFirstRun() {
   const el = $("firstRun"); el.hidden = P.setup; if (P.setup) return;
   if (!ui.fr) ui.fr = LAKES.map(() => true);
@@ -849,7 +932,8 @@ $("firstRun").addEventListener("click", (e) => {
   P.setup = true; savePrefs(); renderToday(); paintSaved(); scrollTo(0, 0);
   if (spot()) refresh(false);
 });
-function renderToday() {
+function renderToday() { paintToday(); renderSpeed(); renderTop(); }
+function paintToday() {
   renderFirstRun();
   for (const k of ["mode", "target", "how", "water", "cover"]) chips($(k + "Chips"), k);
   renderSetups();
@@ -860,7 +944,7 @@ function renderToday() {
     ? `<div class="lakerow"><input id="rnIn" type="text" maxlength="40" value="${esc(x.name)}" aria-label="New name for ${esc(x.name)}"><button type="button" class="see" data-rnsave="${keyOf(x)}">Save</button><button type="button" class="see" data-rncancel="1">Cancel</button></div>`
     : `<div class="lakerow"><span>${esc(x.name)}</span><button type="button" class="see" data-rn="${keyOf(x)}">Rename</button><button type="button" class="see" data-rm="${keyOf(x)}" aria-label="Remove ${esc(x.name)}">Remove</button></div>`)).join("");
   $("prefSum").textContent = [wordFor("target"), wordFor("how"), P.water === "clear" ? "Clear water" : "Stained water", wordFor("cover")].join(" · ");
-  renderNotes(); renderLast(); renderSpeed();
+  renderNotes(); renderLast();
   const days = cur ? dayStarts(cur.pack, now, cur.sample ? 3 : 7) : [];
   const st = $("wxStatus"); st.className = "wx-status";
   if (cur && cur.sample) st.innerHTML = '<span class="badge">Sample forecast</span> Three made-up days to show how the picks change. Not real weather.';
@@ -905,8 +989,9 @@ function renderToday() {
   const gone = bl.map((c, i) => (isPast(c) ? one(c, i) : "")).join("");
   const parts = bl.map((c, i) => (isPast(c) ? "" : one(c, i))).join("") + (gone ? `<p class="sub" style="margin-top:4px">Earlier today</p>${gone}` : "");
   const all = ui.opened.size >= bl.length, none = ui.opened.size === 0;
-  const bar = bl.length > 1 ? `<div class="chips" id="spanChips" role="group" aria-label="Open or close every part of the day"><button type="button" class="chip" data-span="all" aria-pressed="${all}">Open all</button><button type="button" class="chip" data-span="none" aria-pressed="${none}">Close all</button></div>` : "";
-  $("blocks").innerHTML = (tomorrow ? `<p class="note">Today's fishing is done, so this is tomorrow.</p>` : "") + bar + pullHtml(bl) + parts
+  const speedChip = speedWanted() && ui.speedWatch == null ? `<button type="button" class="chip" id="speedBtn" aria-pressed="false">Show speed</button>` : "";
+  const bar = bl.length > 1 || speedChip ? `<div class="chips toolrow" id="spanChips" role="group" aria-label="Tools for the day">${bl.length > 1 ? `<button type="button" class="chip" data-span="all" aria-pressed="${all}">Open all</button><button type="button" class="chip" data-span="none" aria-pressed="${none}">Close all</button>` : ""}${speedChip}</div>` : "";
+  $("blocks").innerHTML = (tomorrow ? `<p class="note">Today's fishing is done, so this is tomorrow.</p>` : "") + bar + parts + pullHtml(bl)
     + (bl.length > 1 ? `<p class="note">Tap a part of the day to open or close it. "Tie on" marks a bait that wasn't in the water during the part before.</p>` : "");
 }
 
@@ -916,7 +1001,8 @@ function caught(id, sp, c) {
   const l = lureById(id); if (!l) return;
   const e = logEntry(id, Date.now(), c || null, P.water, sp || null, (spot() || {}).name || "");
   tally[id] = (tally[id] || 0) + 1; if (e) log.push(e); saveCatches(); afterCatch(id); markSpot(e);
-  toast(`Counted. ${tally[id]} fish on the ${l.n}.`, () => uncatch(id, e), e ? ["Details", () => { ui.editing = e.t; closeSheet(); if (ui.tab === "log") renderLog(); else location.hash = "log"; }] : null);
+  toast(`Counted. ${tally[id]} fish on the ${brief(l)}.`, () => uncatch(id, e), e ? ["Details", () => { ui.editing = e.t; ui.logTab = "fish"; closeSheet(); if (ui.tab === "log") renderLog(); else location.hash = "log"; }] : null,
+    e ? (v) => { const en = log.find((x) => x.t === e.t && x.id === e.id); if (!en) return; en.len = Math.round(v * 4) / 4; saveCatches(); if (ui.tab === "log") renderLog(); toast(`Saved. ${en.len} in on the ${brief(l)}.`); } : null);
 }
 /** Save where the boat is with a fish. The phone's own GPS, so it works with no signal. Quiet: a fish with no fix just has no spot. */
 function markSpot(e, force) {
@@ -1020,13 +1106,14 @@ function showTab(t) {
   if (t === "prep") { renderPrep(); renderPre(); paintOffline().then(renderPre); }
   if (t === "weather") renderWx();
   if (t === "log") renderLog(); else stopWatch();
-  if (t !== "today" && ui.speedWatch != null) { stopSpeed(); renderSpeed(); }
+  if (t !== "today" && ui.speedWatch != null) { stopSpeed(); renderToday(); }
 }
 addEventListener("hashchange", () => { showTab(location.hash.slice(1)); if (ui.jump && ui.tab === "boxes") { const id = ui.jump; ui.jump = null; showLure(id); } else scrollTo(0, 0); });
 document.addEventListener("click", (e) => {
   const d = e.target.closest("[data-lid]"); if (d) { P.lids[d.dataset.lid] = !P.lids[d.dataset.lid]; savePrefs(); renderBoxes(); return; }
   const g = e.target.closest("[data-goto]"); if (g) { gotoLure(g.dataset.goto); return; }
-  const c = e.target.closest("[data-caught]"); if (c) { caught(c.dataset.caught, c.dataset.sp, ui.blocks[+c.dataset.ci] || null); return; }
+  const c = e.target.closest("[data-caught]"); if (c) { if (ui.lastCatch && ui.lastCatch.id === c.dataset.caught && e.timeStamp - ui.lastCatch.ts < 700) return;   // a double tap is one fish
+    ui.lastCatch = { id: c.dataset.caught, ts: e.timeStamp }; caught(c.dataset.caught, c.dataset.sp, ui.blocks[+c.dataset.ci] || null); return; }
   const sp = e.target.closest("[data-span]");
   if (sp) { const allOpen = sp.dataset.span === "all"; ui.opened = new Set(allOpen ? ui.blocks.map((_, k) => k) : []); P.span = allOpen ? "all" : "now"; savePrefs(); renderToday(); return; }
   const pt = e.target.closest("[data-part]");
@@ -1059,7 +1146,7 @@ function setSpot(found) {
 }
 $("lakeChips").addEventListener("click", (e) => {
   const b = e.target.closest("[data-lake]"); if (!b) return;
-  if (b.dataset.lake === "add") { $("locBox").open = true; $("place").focus(); return; }
+  if (b.dataset.lake === "add") { openTop(); $("locBox").open = true; $("place").focus(); return; }
   if (b.dataset.lake === "here") { findMe(); return; }
   const s = P.spots.find((x) => keyOf(x) === b.dataset.lake); if (!s) return;
   selectSpot(s); if (LIVE && !fresh(s, 3 * HOUR)) refresh(true);
@@ -1078,7 +1165,7 @@ function findMe() {
     if (online && P.spots.length < 8) {
       const s = cleanSpot({ name: "Where I am", ...here }), n = P.spots.filter((x) => x.name.startsWith("Where I am")).length; if (!s) return;
       if (n) s.name = "Where I am " + (n + 1);
-      P.spots.push(s); P.lakeWater[keyOf(s)] = P.water; selectSpot(s); ui.renaming = keyOf(s); $("locBox").open = true; renderToday();
+      P.spots.push(s); P.lakeWater[keyOf(s)] = P.water; selectSpot(s); ui.renaming = keyOf(s); openTop(); $("locBox").open = true; renderToday();
       $("locMsg").textContent = "Added where you are as a new lake. Give it a name below."; refresh(false); return;
     }
     if (near) { selectSpot(near.spot); toast(online ? `Eight lakes is the most it keeps, so this is ${near.spot.name}, ${mi} miles away.` : `No signal, so this is ${near.spot.name}, the nearest lake you saved, ${mi} miles away.` + (near.miles > 60 ? " That's far. Set by eye will serve you better." : "")); return; }
@@ -1130,12 +1217,12 @@ function renderLog() {
   const sum = catchSummary(log), body = $("logBody");
   const bak = store.get("ttb.backup", null), since = bak && Number.isFinite(bak.t) ? log.filter((e) => e.t > bak.t).length : log.length;
   $("bakState").textContent = bak && Number.isFinite(bak.t) ? `Last backup ${ago(bak.t)}.` + (since ? ` ${since} fish since then ${since === 1 ? "isn't" : "aren't"} in it.` : " Everything is in it.") : log.length ? "Never backed up. All of this lives only on this phone." : "Nothing to back up yet, but your lakes, notes and setups can be saved too.";
-  if (!log.length) { body.innerHTML = `<div class="card logcard"><h3>No fish yet</h3><p>Tap <b>Caught one</b> on a pick, or the plus on a bait's page, each time a lure produces. Every fish lands here with the lake and the weather it was caught in.</p></div><div class="card logcard" id="mapCard"></div>`; renderMap(); return; }
-  const name = (id) => (lureById(id) || { n: id }).n;
-  let html = `<div class="card logcard"><div class="stat"><div><b>${sum.total}</b><span>Fish</span></div><div><b>${sum.pike}</b><span>Pike</span></div><div><b>${sum.walleye}</b><span>Walleye</span></div></div>
+  if (!log.length) { body.innerHTML = `<div class="card logcard" data-sec="fish"><h3>No fish yet</h3><p>Tap <b>Caught one</b> on a pick, or the plus on a bait's page, each time a lure produces. Every fish lands here with the lake and the weather it was caught in.</p></div><div class="card logcard" id="mapCard" data-sec="spots"></div>`; renderMap(); paintLogTabs(); return; }
+  const name = (id) => brief(lureById(id)) || id;
+  let html = `<div class="card logcard" data-sec="fish"><div class="stat"><div><b>${sum.total}</b><span>Fish</span></div><div><b>${sum.pike}</b><span>Pike</span></div><div><b>${sum.walleye}</b><span>Walleye</span></div></div>
     <p style="margin-top:10px">Top bait: <b style="font-weight:600">${esc(name(sum.baits[0].id))}</b>, ${sum.baits[0].n} fish.${sum.biggest ? ` Biggest: ${sum.biggest.len} in${sum.biggest.who ? ", " + esc(sum.biggest.who) : ""}.` : ""}</p></div>`;
-  html += `<div class="card logcard"><h3>What's working where</h3>${sum.lakes.map((k) => `<div class="lakeline"><b>${esc(k.lake)}</b>: ${k.n} fish<span>${k.baits.map((b) => esc(name(b.id)) + " (" + b.n + ")").join(", ")}${k.sky ? ". Mostly under " + SKY_WORD[k.sky] + "." : "."}</span></div>`).join("")}</div>`;
-  html += `<div class="card logcard" id="mapCard"></div>`;
+  html += `<div class="card logcard" data-sec="fish"><h3>What's working where</h3>${sum.lakes.map((k) => `<div class="lakeline"><b>${esc(k.lake)}</b>: ${k.n} fish<span>${k.baits.map((b) => esc(name(b.id)) + " (" + b.n + ")").join(", ")}${k.sky ? ". Mostly under " + SKY_WORD[k.sky] + "." : "."}</span></div>`).join("")}</div>`;
+  html += `<div class="card logcard" id="mapCard" data-sec="spots"></div>`;
   const dayOf = (t) => new Date(t).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }), timeOf = (t) => new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   let last = "", list = "";
   for (const e of [...log].reverse()) {
@@ -1149,10 +1236,38 @@ function renderLog() {
       <div class="foot"><div class="row"><button type="button" class="btn" data-esave="${e.t}">Save</button><button type="button" class="btn ghost" data-edel="${e.t}">Delete this fish</button></div></div></div>`;
     list += `</div>`;
   }
-  body.innerHTML = html + `<div class="card logcard"><h3>Every fish</h3><p class="note" style="margin-bottom:4px">Tap one to add its length, who caught it, or a note.</p>${list}</div>`;
-  renderMap();
+  body.innerHTML = html + `<div class="card logcard" data-sec="fish"><h3>Every fish</h3><p class="note" style="margin-bottom:4px">Tap one to add its length, who caught it, or a note.</p>${list}</div>`;
+  renderMap(); paintLogTabs();
   if (ui.editing != null) { const el = body.querySelector(`[data-entry="${ui.editing}"]`); if (el) el.scrollIntoView({ block: "center" }); }
 }
+/** The Log is three short pages instead of one long one: the fish, the spot picture, and backup. */
+function paintLogTabs() {
+  if (ui.editing != null) ui.logTab = "fish";
+  const bak = store.get("ttb.backup", null), since = bak && Number.isFinite(bak.t) ? log.filter((e) => e.t > bak.t).length : log.length;
+  $("logTabs").innerHTML = [["fish", "Fish" + (log.length ? " · " + log.length : "")], ["spots", "Spots"], ["backup", "Backup" + (since ? " · " + since : "")]].map(([k, t]) => `<button type="button" class="chip" data-logtab="${k}" aria-pressed="${ui.logTab === k}">${t}</button>`).join("");
+  document.querySelectorAll("#view-log [data-sec]").forEach((el) => { el.hidden = el.dataset.sec !== ui.logTab; });
+  if (ui.logTab !== "spots") stopWatch();
+  paintFresh();
+}
+$("logTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-logtab]"); if (!b) return; ui.logTab = b.dataset.logtab; ui.editing = null; renderLog(); scrollTo(0, 0); });
+/** Start fresh: a backup first, then a second tap clears every fish, count and named spot. Lakes, notes, setups, stock and the trip list stay. */
+function paintFresh() {
+  const armed = ui.freshArmed && Date.now() - ui.freshArmed < 60000, b = $("freshBtn"), plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+  b.textContent = armed ? `Clear ${log.length} fish and ${plural(marks.length, "spot")}` : "Back up, then clear"; b.className = armed ? "btn" : "btn ghost";
+  $("freshMsg").hidden = !armed; $("freshMsg").textContent = armed ? "The backup is made. Tap again to clear." : "";
+}
+$("freshBtn").addEventListener("click", async () => {
+  if (!log.length && !marks.length && !Object.keys(tally).length) { toast("There's nothing to clear."); return; }
+  if (ui.freshArmed && Date.now() - ui.freshArmed < 60000) {
+    const keep = { log, tally, marks }, redo = () => { renderToday(); renderBoxes(); renderLog(); };
+    log = []; tally = {}; marks = []; saveCatches(); saveMarks(); ui.freshArmed = 0; ui.editing = null; ui.mapSel = null; ui.mapPin = null; redo();
+    toast("Cleared. The trip starts clean.", () => { log = keep.log; tally = keep.tally; marks = keep.marks; saveCatches(); saveMarks(); redo(); });
+    return;
+  }
+  if (!(await backupNow(true))) { toast("No backup was made, so nothing was cleared."); return; }
+  ui.freshArmed = Date.now(); paintFresh();
+});
+
 /**
  * Where the fish came from, one lake at a time: a north-up dot picture drawn from the saved positions. No map underneath,
  * so it works with no signal. "Show where I am" follows the phone and gives the distance and direction to a spot.
@@ -1172,7 +1287,7 @@ function renderMap() {
   const pts = [...mine.map((e) => e.at), ...pins.map((m) => m.at)], inView = ui.here && hereInView(pts, ui.here), plot = plotSpots(inView ? [...pts, ui.here] : pts, MAP_W, MAP_H);
   if (!mine.some((e) => e.t === ui.mapSel)) ui.mapSel = null;
   if (!pins.some((m) => m.id === ui.mapPin)) ui.mapPin = null;
-  const nm = (id) => (lureById(id) || { n: id }).n;
+  const nm = (id) => brief(lureById(id)) || id;
   const mark = (e, [x, y]) => { const c = e.sp === "p" ? "p" : e.sp === "w" ? "w" : "u", shape = c === "p" ? `<circle class="p" cx="${x}" cy="${y}" r="6.5" opacity=".85"/>` : c === "w" ? `<rect class="w" x="${x - 5.5}" y="${y - 5.5}" width="11" height="11" transform="rotate(45 ${x} ${y})" opacity=".85"/>` : `<rect class="u" x="${x - 5}" y="${y - 5}" width="10" height="10" rx="2" opacity=".85"/>`;
     return `<g class="dot" data-dot="${e.t}" role="button" tabindex="0" aria-label="${esc(nm(e.id))}">${shape}${e.t === ui.mapSel ? `<circle class="sel" cx="${x}" cy="${y}" r="11"/>` : ""}<circle cx="${x}" cy="${y}" r="16" fill="transparent"/></g>`; };
   const pin = (m, [x, y]) => { const left = x > MAP_W - 70;
@@ -1245,14 +1360,15 @@ $("logBody").addEventListener("click", (e) => {
 });
 /* ---------- backup file ---------- */
 const allData = () => ({ tally, log, stock, prep, marks, setups: P.setups, spots: P.spots, lakeNotes: P.lakeNotes, lakeWater: P.lakeWater });
-async function backupNow() {
+async function backupNow(quiet) {
   const now = Date.now(), text = JSON.stringify(packBackup(allData(), now)), d = new Date(now);
   const fname = `tackle-box-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
   let done = false;
   try { const f = new File([text], fname, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "Tackle box backup" }); done = true; } }
-  catch (err) { if (err && err.name === "AbortError") return; }
+  catch (err) { if (err && err.name === "AbortError") return false; }
   if (!done) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = fname; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
-  store.set("ttb.backup", { t: now, n: log.length }); renderLog(); toast("Backup made. Keep the file somewhere off this phone.");
+  store.set("ttb.backup", { t: now, n: log.length }); renderLog(); renderTop(); if (quiet !== true) toast("Backup made. Keep the file somewhere off this phone.");
+  return true;
 }
 function loadBackup(text) {
   const b = readBackup(text); if (!b) { toast("That isn't a tackle box backup file."); return; }
@@ -1266,7 +1382,7 @@ function loadBackup(text) {
   saveCatches(); saveStock(); savePrep(); savePrefs(); renderToday(); renderBoxes(); renderPrep(); renderPre(); renderLog();
   toast(`Loaded. ${[m.added + " fish", lakes ? lakes + (lakes === 1 ? " lake" : " lakes") : "", m.addedMarks ? m.addedMarks + (m.addedMarks === 1 ? " spot" : " spots") : ""].filter(Boolean).join(m.addedMarks && lakes ? ", " : " and ")} added. Nothing was removed.`);
 }
-$("bakBtn").addEventListener("click", backupNow);
+$("bakBtn").addEventListener("click", () => backupNow());
 $("bakLoad").addEventListener("click", () => $("bakFile").click());
 $("bakFile").addEventListener("change", async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; if (f.size > 2e6) { toast("That file is too big to be a backup."); return; } try { loadBackup(await f.text()); } catch { toast("Couldn't read that file."); } });
 
@@ -1338,7 +1454,7 @@ function renderPre() {
     : "Not yet. The app hasn't finished saving itself. Stay on signal a little longer.";
 }
 $("preBtn").addEventListener("click", () => refresh(false, true));
-$("preAdd").addEventListener("click", () => { location.hash = "today"; setTimeout(() => { $("locBox").open = true; $("locBox").scrollIntoView({ block: "center" }); $("place").focus(); }, 60); });
+$("preAdd").addEventListener("click", () => { location.hash = "today"; setTimeout(() => { openTop(); $("locBox").open = true; $("locBox").scrollIntoView({ block: "center" }); $("place").focus(); }, 60); });
 
 /* ---------- trip list ---------- */
 const savePrep = () => store.set("ttb.prep", prep);
@@ -1396,11 +1512,23 @@ $("updateBtn").addEventListener("click", async () => {
   try {
     const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { toast("Nothing to update yet."); return; }
     let reloaded = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; ui.reloading = true; location.reload(); } });
     await reg.update();
     if (!reg.installing && !reg.waiting) toast("You have the newest version.");
   } catch { toast("Couldn't check right now."); }
 });
+// When a newer version has been saved in the background, say so and offer to switch to it. The app also looks for one
+// whenever it comes back to the front (at most every half hour), since a Home Screen app can sit open for days.
+function watchUpdates() {
+  if (!LIVE || !("serviceWorker" in navigator)) return;
+  const had = !!navigator.serviceWorker.controller; let last = Date.now();
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !ui.reloading) $("upBar").hidden = false; });
+  document.addEventListener("visibilitychange", async () => { if (document.hidden || navigator.onLine === false || Date.now() - last < 30 * 60000) return; last = Date.now();
+    try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch {} });
+}
+$("upGo").addEventListener("click", () => { ui.reloading = true; location.reload(); });
+$("upLater").addEventListener("click", () => { $("upBar").hidden = true; });
+watchUpdates();
 // Save the app onto the phone right away and keep checking until every file is there, then say so once.
 async function settleOffline() {
   if (!LIVE || !("serviceWorker" in navigator)) return;
@@ -1416,7 +1544,7 @@ async function settleOffline() {
 
 /* ---------- start ---------- */
 showTab((location.hash || "").slice(1) || "today"); renderToday(); renderBoxes(); renderPrep(); renderPre(); renderLog();
-window.TTB = { P, ui, VERSION, refresh, renderToday, wxLoad, spot, caught, findMe, loadBackup, allData, get log() { return log; }, get tally() { return tally; }, get marks() { return marks; } };
+window.TTB = { P, ui, VERSION, refresh, renderToday, wxLoad, spot, caught, findMe, loadBackup, allData, get log() { return log; }, get tally() { return tally; }, get marks() { return marks; }, toast, renderTop };
 settleOffline();
 addEventListener("online", () => refresh(true));
 { const s = spot(); if (s && LIVE && (!fresh(s, 3 * HOUR) || P.spots.some((o) => !fresh(o, 12 * HOUR)))) setTimeout(() => refresh(true), 1200); }

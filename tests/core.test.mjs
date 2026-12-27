@@ -1,6 +1,6 @@
 // Checks for tackle-core.js and the files the offline copy needs. Run with: node tests/core.test.mjs
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodFits, rodOf, rigFor, cleanStock, CLASSES, DEFAULT_SETUPS, classFits, cleanSetups, bestSetup, catchSummary, packBackup, readBackup, mergeCatches, cleanAt, lakeHistory, wayTo, distWords, compass8, plotSpots, hereInView, lineOut, LINE_ANGLE, SNAP_3OZ, cleanMarks, trollMph, speedMph, speedFit, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
+import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodFits, rodOf, rigFor, cleanStock, CLASSES, DEFAULT_SETUPS, classFits, cleanSetups, bestSetup, catchSummary, packBackup, readBackup, mergeCatches, cleanAt, lakeHistory, wayTo, distWords, compass8, plotSpots, hereInView, lineOut, LINE_ANGLE, SNAP_3OZ, cleanMarks, trollMph, speedMph, speedFit, brief, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
 import { packForecast, HOUR } from "../weather-core.js";
 import { HOT, PH } from "../photos.js";
 import { ART, artPieces, lureSvg } from "../lure-art.js";
@@ -212,6 +212,14 @@ ok(PREP_GROUPS.every(([g]) => PREP.some((p) => p.g === g)), "every trip list gro
   ok(speedMph([{ t: 0, at: [48, -85], speed: null }, { t: 4000, at: [48.00005, -85], speed: null }], 4500) === 3.1 && speedMph([{ t: 0, at: [48, -85], speed: null }, { t: 1500, at: [48.00005, -85], speed: null }], 2000) === null, "with no speed from the phone it uses distance over time, given a few seconds to work with");
   ok(speedMph([{ t: 0, at: [48, -85], speed: 1 }], 9000) === null && speedMph([], 5) === null && speedMph(null, 5) === null && speedMph([{ t: 0, at: [48, -85], speed: 0.05 }], 100) === 0 && speedMph([{ t: 0, at: [48, -85], speed: -1 }], 100) === null, "an old reading counts for nothing, a crawl reads as stopped, and a minus-one from the phone is no reading");
   ok(speedFit(2.7, [2, 3]) === "ok" && speedFit(1.8, [2, 3]) === "slow" && speedFit(3.2, [2, 3]) === "fast" && speedFit(3.05, [2, 3]) === "ok" && speedFit(null, [2, 3]) === null && speedFit(2, null) === null, "a speed is slow, good or fast for a bait, with a tenth of slack");
+}
+
+// short names for tight places
+{
+  const names = LURES.map((l) => brief(l));
+  ok(new Set(names).size === LURES.length, "every bait's short name is its own");
+  for (const l of LURES) ok(brief(l).length >= 3 && brief(l).length <= 26, l.id + " has a short name that fits on a pick: " + brief(l));
+  ok(brief(lureById("mepps-ft")) === "Mepps Aglia, firetiger" && brief(lureById("rw-spoon")) === lureById("rw-spoon").n && brief(null) === "", "long names are shortened, short ones are left alone");
 }
 
 // the offline copy
