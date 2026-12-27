@@ -233,6 +233,7 @@ details.loc summary{font-weight:400;font-size:14px;color:var(--muted);text-decor
     </div>
   </div>
 
+  <div class="card" id="speedCard" hidden></div>
   <div id="blocks" class="view"></div>
   <p class="note">The picks follow common pike and walleye rules of thumb, matched to your own lures. They're a place to start. Tap Caught one each time a lure produces, and it moves up in weather like that.</p>
 </section>
@@ -370,6 +371,19 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .eedit .two{display:grid;grid-template-columns:110px 1fr;gap:8px}
 .toast button+button{margin-left:8px}
 .pick .lo{display:block;font-size:13.5px;margin-top:3px;font-weight:600}
+.speed{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.speed .big{font-family:var(--font-body);font-weight:600;font-size:2.1rem;line-height:1;font-variant-numeric:tabular-nums;min-width:4.6ch}
+.speed .big small{font-size:1rem;font-weight:400;color:var(--muted);margin-left:4px}
+.speed .fits{flex:1 1 150px;margin:0;font-size:14.5px;list-style:none;padding:0}
+.speed .fits li{margin:1px 0}.speed .fits .ok{color:var(--ok);font-weight:600}.speed .fits .off{color:var(--accent);font-weight:600}
+.speed .lbl{margin:0}
+#speedCard{padding-top:12px;padding-bottom:12px}
+#speedCard .note{margin:6px 0 0}
+.spotmap .pin{fill:var(--canvas);stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}
+.spotmap .pinname{fill:var(--ink);font-size:10.5px}
+.mapkey .pk{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--ink);background:none}
+.pinform{border:1px solid var(--rule);border-radius:4px;padding:10px;margin:8px 0;display:grid;gap:8px}
+.pinform input{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--canvas);color:var(--ink)}
 .lastline{font-size:14px;color:var(--muted);margin:0}
 .lastline b{color:var(--ink);font-weight:600}
 .spotmap{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:4px;background:var(--canvas);touch-action:manipulation}
@@ -541,13 +555,13 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, LAKES, PREP, PREP_GROUPS, CLASSES, CLASS_NOTE, DEFAULT_SETUPS, cleanSetups, bestSetup, rigFor, cleanStock, catchSummary, packBackup, readBackup, mergeCatches, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, SAMPLE_LABELS, lakeHistory, wayTo, distWords, compass8, plotSpots, hereInView, lineOut, LINE_ANGLE, SNAP_3OZ, cleanAt } from "./tackle-core.js";
+import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, LAKES, PREP, PREP_GROUPS, CLASSES, CLASS_NOTE, DEFAULT_SETUPS, cleanSetups, bestSetup, rigFor, cleanStock, catchSummary, packBackup, readBackup, mergeCatches, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, SAMPLE_LABELS, lakeHistory, wayTo, distWords, compass8, plotSpots, hereInView, lineOut, LINE_ANGLE, SNAP_3OZ, cleanAt, cleanMarks, trollMph, speedMph, speedFit } from "./tackle-core.js";
 import { HOUR, MIN, DAY, forecastUrl, geocodeUrl, packForecast, validPack, spotKey, cleanSpot, placeToSpot, hourIndex, hourAt, boatLevel, BOAT_WORDS, dayRows, lightTimes, moon, moonDay, compassWord, windOnto, skyWord, trendWord, trendMeans, isStorm, pressureSeries } from "./weather-core.js";
 import { HOT, PH } from "./photos.js";
 import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v12";
+const VERSION = "ttb-v13";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);
@@ -581,11 +595,13 @@ let tally = cleanTally(store.get("ttb.tally", {}));
 let log = cleanLog(store.get("ttb.log", []));
 let prep = cleanPrep(store.get("ttb.prep", null));
 let stock = cleanStock(store.get("ttb.stock", null));
+let marks = cleanMarks(store.get("ttb.marks", []));
+const saveMarks = () => { marks = cleanMarks(marks); store.set("ttb.marks", marks); };
 const saveStock = () => { stock = cleanStock(stock); store.set("ttb.stock", stock); };
 const goneMap = () => Object.fromEntries(Object.entries(stock).filter(([, v]) => v.s === "out").map(([k]) => [k, true]));
 // opened: which parts of the day are opened up (null = the usual: the current one, or all of them if that was asked for).
 // blocks: the parts of the day on screen. cond: the conditions right now, if a forecast covers now.
-const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [], opened: null, blocks: [], cond: null, jump: null, fr: null, renaming: null, dayPicked: false, geoAge: 30000, markAge: 10000, here: null, watch: null, mapLake: null, mapSel: null };   // geoAge: how old a location fix may be, in ms
+const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [], opened: null, blocks: [], cond: null, jump: null, fr: null, renaming: null, dayPicked: false, geoAge: 30000, markAge: 10000, here: null, watch: null, mapLake: null, mapSel: null, mapPin: null, pinForm: false, speedWatch: null, fixes: [], speedTick: null };   // geoAge: how old a location fix may be, in ms
 const savePrefs = () => store.set("ttb.prefs", P);
 const saveCatches = () => { store.set("ttb.tally", tally); store.set("ttb.log", log); };
 // Liar's Ruler lives at the same address, so its saved spot and forecast can be read here. Nothing of its is ever changed.
@@ -690,7 +706,7 @@ function clock(t, off) { const d = new Date(t + off * 1000), h = d.getUTCHours()
 function dayLabel(t, off, i) { const d = new Date(t + off * 1000 + 12 * HOUR); return (i === 0 ? "Today, " : "") + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
 function pickHtml(p, sp, ci, tie) {
   const l = p.l, b = boxOf(l);
-  return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${tie ? '<span class="swap">Tie on</span>' : ""}${p.line ? `<span class="lineno">Line ${p.line}</span>` : ""}${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span>${p.line && lineOut(l) ? `<span class="lo">${esc(lineOut(l).short)}</span>` : ""}</span></button>
+  return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${tie ? '<span class="swap">Tie on</span>' : ""}${p.line ? `<span class="lineno" data-lineno="${p.line}">Line ${p.line}</span>` : ""}${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span>${p.line && lineOut(l) ? `<span class="lo">${esc(lineOut(l).short)}</span>` : ""}</span></button>
     <div class="pick-acts"><button type="button" class="tag ${b.id}" data-goto="${l.id}" aria-label="Show it in ${esc(b.name)}">${esc(b.name)} ›</button>${rodChip(l)}${stockTag(l)}${fishN(l)}<button type="button" class="caught" data-caught="${l.id}" data-sp="${sp}" data-ci="${ci}" aria-label="Caught one on ${esc(l.n)}">+ Caught one</button></div></li>`;
 }
 const condWords = (c) => { const a = [SKY[c.sky], c.eye ? WIND[c.wind] : WIND[c.wind] + " " + c.windMph + " mph", TREND[c.trend]]; if (c.temp != null) a.push(c.temp + "°F"); return a; };
@@ -781,6 +797,37 @@ function renderLast() {
   el.hidden = !bits.length; el.innerHTML = bits.join("<br>") + (bits.length ? ' <button type="button" class="linkbtn" data-tolog>See the log</button>' : "");
 }
 $("lakeLast").addEventListener("click", (e) => { if (e.target.closest("[data-tolog]")) location.hash = "log"; });
+/**
+ * Boat speed from the phone's GPS, for trolling. Off until asked for, since following the phone costs battery. It compares the
+ * speed with what Line 1 and Line 2 of the first open part call for, using each bait's own "troll at" range.
+ */
+function speedLines() {
+  const first = document.querySelector("#blocks .part.open"); if (!first) return [];
+  const out = [];
+  for (const el of first.querySelectorAll(".pick")) { const tag = el.querySelector("[data-lineno]"), l = lureById(el.dataset.lure); if (!tag || !l || out.some((x) => x.n === tag.dataset.lineno)) continue; const r = trollMph(l); if (r) out.push({ n: tag.dataset.lineno, r }); if (out.length === 2) break; }
+  return out;
+}
+function renderSpeed() {
+  const card = $("speedCard"), on = ui.speedWatch != null, show = P.setup && (P.how === "troll" || P.how === "any" || on);
+  card.hidden = !show; if (!show) return;
+  if (!on) { card.innerHTML = `<div class="speed"><p class="lbl">Trolling speed</p><button type="button" class="btn ghost" id="speedBtn" aria-pressed="false">Show my speed</button></div><p class="note">Uses the phone's GPS. Works with no signal.</p>`; return; }
+  const mph = speedMph(ui.fixes, Date.now()), lines = speedLines();
+  const word = { ok: ["ok", "good"], slow: ["off", "speed up"], fast: ["off", "slow down"] };
+  const fits = mph == null ? "" : lines.map((x) => { const f = speedFit(mph, x.r), w = word[f]; return `<li>Line ${x.n} wants ${x.r[0]} to ${x.r[1]}: <span class="${w[0]}">${w[1]}</span></li>`; }).join("");
+  card.innerHTML = `<div class="speed"><div class="big" id="speedNow" aria-live="off">${mph == null ? "&ndash;" : mph.toFixed(1)}<small>mph</small></div>${fits ? `<ul class="fits">${fits}</ul>` : `<p class="fits">${mph == null ? "Finding you&hellip;" : ""}</p>`}<button type="button" class="btn ghost" id="speedBtn" aria-pressed="true">Stop</button></div><p class="note">Speed over the bottom from the phone's GPS, good to a few tenths. It runs a few seconds behind the boat.</p>`;
+}
+function stopSpeed() { if (ui.speedWatch != null && navigator.geolocation) navigator.geolocation.clearWatch(ui.speedWatch); ui.speedWatch = null; clearInterval(ui.speedTick); ui.speedTick = null; ui.fixes = []; }
+function startSpeed() {
+  if (!navigator.geolocation) { toast("This phone won't share its location with the app."); return; }
+  ui.fixes = [];
+  ui.speedWatch = navigator.geolocation.watchPosition((p) => { const at = cleanAt([p.coords.latitude, p.coords.longitude]); if (!at) return;
+      ui.fixes.push({ t: Date.now(), at, speed: Number.isFinite(p.coords.speed) && p.coords.speed >= 0 ? p.coords.speed : null }); if (ui.fixes.length > 40) ui.fixes.splice(0, ui.fixes.length - 40); renderSpeed(); },
+    (err) => { if (!err || err.code !== 1) return; stopSpeed(); renderSpeed(); toast("Couldn't get your location. Check that location is allowed for this app."); }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
+  ui.speedTick = setInterval(renderSpeed, 2000);   // so a stalled GPS shows as a dash, not a stale number
+  renderSpeed();
+}
+$("speedCard").addEventListener("click", (e) => { if (!e.target.closest("#speedBtn")) return; if (ui.speedWatch != null) { stopSpeed(); renderSpeed(); } else startSpeed(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && ui.speedWatch != null) { stopSpeed(); renderSpeed(); } });
 function renderFirstRun() {
   const el = $("firstRun"); el.hidden = P.setup; if (P.setup) return;
   if (!ui.fr) ui.fr = LAKES.map(() => true);
@@ -813,7 +860,7 @@ function renderToday() {
     ? `<div class="lakerow"><input id="rnIn" type="text" maxlength="40" value="${esc(x.name)}" aria-label="New name for ${esc(x.name)}"><button type="button" class="see" data-rnsave="${keyOf(x)}">Save</button><button type="button" class="see" data-rncancel="1">Cancel</button></div>`
     : `<div class="lakerow"><span>${esc(x.name)}</span><button type="button" class="see" data-rn="${keyOf(x)}">Rename</button><button type="button" class="see" data-rm="${keyOf(x)}" aria-label="Remove ${esc(x.name)}">Remove</button></div>`)).join("");
   $("prefSum").textContent = [wordFor("target"), wordFor("how"), P.water === "clear" ? "Clear water" : "Stained water", wordFor("cover")].join(" · ");
-  renderNotes(); renderLast();
+  renderNotes(); renderLast(); renderSpeed();
   const days = cur ? dayStarts(cur.pack, now, cur.sample ? 3 : 7) : [];
   const st = $("wxStatus"); st.className = "wx-status";
   if (cur && cur.sample) st.innerHTML = '<span class="badge">Sample forecast</span> Three made-up days to show how the picks change. Not real weather.';
@@ -973,6 +1020,7 @@ function showTab(t) {
   if (t === "prep") { renderPrep(); renderPre(); paintOffline().then(renderPre); }
   if (t === "weather") renderWx();
   if (t === "log") renderLog(); else stopWatch();
+  if (t !== "today" && ui.speedWatch != null) { stopSpeed(); renderSpeed(); }
 }
 addEventListener("hashchange", () => { showTab(location.hash.slice(1)); if (ui.jump && ui.tab === "boxes") { const id = ui.jump; ui.jump = null; showLure(id); } else scrollTo(0, 0); });
 document.addEventListener("click", (e) => {
@@ -1082,7 +1130,7 @@ function renderLog() {
   const sum = catchSummary(log), body = $("logBody");
   const bak = store.get("ttb.backup", null), since = bak && Number.isFinite(bak.t) ? log.filter((e) => e.t > bak.t).length : log.length;
   $("bakState").textContent = bak && Number.isFinite(bak.t) ? `Last backup ${ago(bak.t)}.` + (since ? ` ${since} fish since then ${since === 1 ? "isn't" : "aren't"} in it.` : " Everything is in it.") : log.length ? "Never backed up. All of this lives only on this phone." : "Nothing to back up yet, but your lakes, notes and setups can be saved too.";
-  if (!log.length) { body.innerHTML = `<div class="card logcard"><h3>No fish yet</h3><p>Tap <b>Caught one</b> on a pick, or the plus on a bait's page, each time a lure produces. Every fish lands here with the lake and the weather it was caught in.</p></div>`; return; }
+  if (!log.length) { body.innerHTML = `<div class="card logcard"><h3>No fish yet</h3><p>Tap <b>Caught one</b> on a pick, or the plus on a bait's page, each time a lure produces. Every fish lands here with the lake and the weather it was caught in.</p></div><div class="card logcard" id="mapCard"></div>`; renderMap(); return; }
   const name = (id) => (lureById(id) || { n: id }).n;
   let html = `<div class="card logcard"><div class="stat"><div><b>${sum.total}</b><span>Fish</span></div><div><b>${sum.pike}</b><span>Pike</span></div><div><b>${sum.walleye}</b><span>Walleye</span></div></div>
     <p style="margin-top:10px">Top bait: <b style="font-weight:600">${esc(name(sum.baits[0].id))}</b>, ${sum.baits[0].n} fish.${sum.biggest ? ` Biggest: ${sum.biggest.len} in${sum.biggest.who ? ", " + esc(sum.biggest.who) : ""}.` : ""}</p></div>`;
@@ -1112,36 +1160,56 @@ function renderLog() {
 const MAP_W = 320, MAP_H = 240, lakeOf = (e) => e.lake || "No lake picked";
 function renderMap() {
   const card = $("mapCard"); if (!card) return;
-  const marked = log.filter((e) => e.at), lakes = [...new Set(marked.map(lakeOf))];
+  const marked = log.filter((e) => e.at), lakes = [...new Set([...marked.map(lakeOf), ...marks.map(lakeOf)])], here0 = (spot() || {}).name;
   const onOff = `<div class="maprow"><span class="note">Mark the spot with each fish</span><div class="chips" role="group" aria-label="Mark the spot with each fish">${[[true, "On"], [false, "Off"]].map(([v, t]) => `<button type="button" class="chip" data-mark="${v}" aria-pressed="${(P.mark !== false) === v}">${t}</button>`).join("")}</div></div>`;
-  if (!marked.length) { card.innerHTML = `<h3>Where they bit</h3><p>No spots yet. With marking on, each <b style="font-weight:600">Caught one</b> also saves where the boat is, using the phone's own GPS. It works with no signal. The phone will ask once to allow location.</p>${onOff}`; return; }
-  const here0 = (spot() || {}).name;
+  const pinForm = ui.pinForm ? `<div class="pinform"><label class="note" for="pinName">Name this spot${here0 ? " at " + esc(here0) : ""}</label><input id="pinName" maxlength="24" placeholder="Launch" autocomplete="off" enterkeyhint="done">
+      <div class="chips" role="group" aria-label="Quick names">${["Launch", "Weed edge", "Rock", "Point", "Camp"].map((n) => `<button type="button" class="chip" data-pinname="${n}">${n}</button>`).join("")}</div>
+      <div class="maprow" style="margin:0"><button type="button" class="btn" id="pinSave">Save where I am</button><button type="button" class="btn ghost" id="pinCancel">Cancel</button></div></div>` : "";
+  const pinBtn = ui.pinForm ? "" : `<button type="button" class="btn ghost" id="pinAdd">Mark this spot</button>`;
+  if (!lakes.length) { card.innerHTML = `<h3>Where they bit</h3><p>No spots yet. With marking on, each <b style="font-weight:600">Caught one</b> also saves where the boat is, using the phone's own GPS. It works with no signal. The phone will ask once to allow location.</p><p>You can also name a spot of your own, like the launch or a weed edge.</p><div class="maprow">${pinBtn}</div>${pinForm}${onOff}`; return; }
   if (!lakes.includes(ui.mapLake)) ui.mapLake = lakes.includes(here0) ? here0 : lakes[0];
-  const mine = marked.filter((e) => lakeOf(e) === ui.mapLake), all = log.filter((e) => lakeOf(e) === ui.mapLake).length;
-  const pts = mine.map((e) => e.at), inView = ui.here && hereInView(pts, ui.here), plot = plotSpots(inView ? [...pts, ui.here] : pts, MAP_W, MAP_H);
+  const mine = marked.filter((e) => lakeOf(e) === ui.mapLake), pins = marks.filter((m) => lakeOf(m) === ui.mapLake), all = log.filter((e) => lakeOf(e) === ui.mapLake).length;
+  const pts = [...mine.map((e) => e.at), ...pins.map((m) => m.at)], inView = ui.here && hereInView(pts, ui.here), plot = plotSpots(inView ? [...pts, ui.here] : pts, MAP_W, MAP_H);
   if (!mine.some((e) => e.t === ui.mapSel)) ui.mapSel = null;
+  if (!pins.some((m) => m.id === ui.mapPin)) ui.mapPin = null;
   const nm = (id) => (lureById(id) || { n: id }).n;
   const mark = (e, [x, y]) => { const c = e.sp === "p" ? "p" : e.sp === "w" ? "w" : "u", shape = c === "p" ? `<circle class="p" cx="${x}" cy="${y}" r="6.5" opacity=".85"/>` : c === "w" ? `<rect class="w" x="${x - 5.5}" y="${y - 5.5}" width="11" height="11" transform="rotate(45 ${x} ${y})" opacity=".85"/>` : `<rect class="u" x="${x - 5}" y="${y - 5}" width="10" height="10" rx="2" opacity=".85"/>`;
     return `<g class="dot" data-dot="${e.t}" role="button" tabindex="0" aria-label="${esc(nm(e.id))}">${shape}${e.t === ui.mapSel ? `<circle class="sel" cx="${x}" cy="${y}" r="11"/>` : ""}<circle cx="${x}" cy="${y}" r="16" fill="transparent"/></g>`; };
+  const pin = (m, [x, y]) => { const left = x > MAP_W - 70;
+    return `<g class="dot" data-pin="${m.id}" role="button" tabindex="0" aria-label="${esc(m.name)}"><path class="pin" d="M${x} ${y - 7}l6.5 12h-13z"/>${m.id === ui.mapPin ? `<circle class="sel" cx="${x}" cy="${y}" r="12"/>` : ""}<text class="pinname" x="${left ? x - 10 : x + 10}" y="${y + 4}" text-anchor="${left ? "end" : "start"}">${esc(m.name)}</text><circle cx="${x}" cy="${y}" r="16" fill="transparent"/></g>`; };
   const youXY = inView ? plot.xy[plot.xy.length - 1] : null;
   const svg = `<svg class="spotmap" viewBox="0 0 ${MAP_W} ${MAP_H}" role="group" aria-label="Where fish were caught at ${esc(ui.mapLake)}, north at the top">
     <path d="M${MAP_W - 18} 30V12m-5 6 5-7 5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/><text x="${MAP_W - 18}" y="41" text-anchor="middle">N</text>
     <path d="M12 ${MAP_H - 14}v-5m0 5h${plot.bar.px}m0 0v-5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6"/><text x="${12 + plot.bar.px / 2}" y="${MAP_H - 20}" text-anchor="middle">${plot.bar.label}</text>
-    ${mine.map((e, i) => mark(e, plot.xy[i])).join("")}
+    ${mine.map((e, i) => mark(e, plot.xy[i])).join("")}${pins.map((m, i) => pin(m, plot.xy[mine.length + i])).join("")}
     ${youXY ? `<g id="youDot"><circle class="you" cx="${youXY[0]}" cy="${youXY[1]}" r="7"/><circle cx="${youXY[0]}" cy="${youXY[1]}" r="2.2" fill="currentColor"/><text x="${youXY[0]}" y="${youXY[1] - 11}" text-anchor="middle">You</text></g>` : ""}</svg>`;
-  const sel = mine.find((e) => e.t === ui.mapSel), toward = (to) => { const w = wayTo(ui.here, to); return w ? (w.m < 9.2 ? "right here" : distWords(w.m) + " to the " + compass8(w.deg)) : ""; };
+  const sel = mine.find((e) => e.t === ui.mapSel), selPin = pins.find((m) => m.id === ui.mapPin), toward = (to) => { const w = wayTo(ui.here, to); return w ? (w.m < 9.2 ? "right here" : distWords(w.m) + " to the " + compass8(w.deg)) : ""; };
+  const dayOf = (t) => new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   let info;
   if (sel) {
-    const when = new Date(sel.t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) + ", " + new Date(sel.t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    const when = dayOf(sel.t) + ", " + new Date(sel.t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
     info = `<b style="font-weight:600">${esc(nm(sel.id))}</b>. ${[sel.sp === "p" ? "Pike" : sel.sp === "w" ? "Walleye" : "", sel.len != null ? sel.len + " in" : "", sel.who, when].filter(Boolean).map(esc).join(" · ")}.${ui.here ? ` It's <b style="font-weight:600">${toward(sel.at)}</b> of you.` : ""}${sel.acc != null && sel.acc > 45 ? " The phone was only sure of this spot to within " + distWords(sel.acc) + "." : ""}`;
-  } else if (ui.here && !inView) { const c = [pts.reduce((a, q) => a + q[0], 0) / pts.length, pts.reduce((a, q) => a + q[1], 0) / pts.length]; info = `You're too far away to fit in the picture. These spots are <b style="font-weight:600">${toward(c)}</b> of you.`; }
-  else if (ui.here) { const near = mine.map((e) => ({ e, w: wayTo(ui.here, e.at) })).sort((a, b) => a.w.m - b.w.m)[0]; info = `The nearest spot is <b style="font-weight:600">${toward(near.e.at)}</b> of you. Tap a mark for its fish.`; }
-  else info = "Tap a mark for its fish. North is at the top.";
+  } else if (selPin) info = `<b style="font-weight:600">${esc(selPin.name)}</b>. Marked ${esc(dayOf(selPin.t))}.${ui.here ? ` It's <b style="font-weight:600">${toward(selPin.at)}</b> of you.` : ""} <button type="button" class="linkbtn" data-delpin="${selPin.id}">Remove this spot</button>`;
+  else if (ui.here && !inView) { const c = [pts.reduce((a, q) => a + q[0], 0) / pts.length, pts.reduce((a, q) => a + q[1], 0) / pts.length]; info = `You're too far away to fit in the picture. These spots are <b style="font-weight:600">${toward(c)}</b> of you.`; }
+  else if (ui.here) { const near = [...mine.map((e) => ({ at: e.at, what: "" })), ...pins.map((m) => ({ at: m.at, what: m.name }))].map((x) => ({ ...x, w: wayTo(ui.here, x.at) })).sort((a, b) => a.w.m - b.w.m)[0]; info = `The nearest spot${near.what ? ", " + esc(near.what) + "," : ""} is <b style="font-weight:600">${toward(near.at)}</b> of you. Tap a mark for more.`; }
+  else info = "Tap a mark for more. North is at the top.";
   card.innerHTML = `<h3>Where they bit</h3>${lakes.length > 1 ? `<div class="lakes" style="margin-bottom:8px" role="group" aria-label="Which lake">${lakes.map((k) => `<button type="button" class="chip" data-maplake="${esc(k)}" aria-pressed="${k === ui.mapLake}">${esc(k)}</button>`).join("")}</div>` : `<p class="note" style="margin-bottom:6px">${esc(ui.mapLake)}</p>`}
-    ${svg}<div class="mapkey"><span><i class="p"></i>Pike</span><span><i class="w"></i>Walleye</span><span><i class="u"></i>Not sure</span></div>
+    ${svg}<div class="mapkey"><span><i class="p"></i>Pike</span><span><i class="w"></i>Walleye</span><span><i class="u"></i>Not sure</span><span><i class="pk"></i>Your spots</span></div>
     <p id="mapInfo">${info}</p>
-    <div class="maprow"><button type="button" class="btn ghost" id="mapHere" aria-pressed="${ui.watch != null}">${ui.watch != null ? "Stop following me" : "Show where I am"}</button></div>
-    ${onOff}<p class="note">${mine.length} of ${all} fish here ${mine.length === 1 ? "has" : "have"} a spot. Spots are kept on this phone and in your backup file, nowhere else. A phone's GPS is good to a few yards in the open.</p>`;
+    <div class="maprow"><button type="button" class="btn ghost" id="mapHere" aria-pressed="${ui.watch != null}">${ui.watch != null ? "Stop following me" : "Show where I am"}</button>${pinBtn}</div>${pinForm}
+    ${onOff}<p class="note">${all ? `${mine.length} of ${all} fish here ${mine.length === 1 ? "has" : "have"} a spot. ` : ""}Spots are kept on this phone and in your backup file, nowhere else. A phone's GPS is good to a few yards in the open.</p>`;
+}
+/** Name the place the boat is sitting right now and keep it on the picture for the lake that is picked. */
+function savePin() {
+  const name = ($("pinName").value || "").replace(/\s+/g, " ").trim().slice(0, 24) || "Spot";
+  if (!navigator.geolocation) { toast("This phone won't share its location with the app."); return; }
+  if (marks.length >= 60) { toast("That's 60 spots, the most the app keeps. Remove one first."); return; }
+  toast("Finding you…");
+  navigator.geolocation.getCurrentPosition((p) => {
+    const at = cleanAt([p.coords.latitude, p.coords.longitude]); if (!at) return;
+    const m = { id: Date.now().toString(36), name, at, lake: (spot() || {}).name || "", t: Date.now() };
+    marks.push(m); saveMarks(); ui.pinForm = false; ui.mapLake = lakeOf(m); ui.mapPin = m.id; ui.mapSel = null; renderMap(); toast(`Marked ${name}.`);
+  }, () => toast("Couldn't get your location. Check that location is allowed for this app."), { enableHighAccuracy: true, timeout: 20000, maximumAge: ui.markAge });
 }
 $("snapTab").innerHTML = "<tr><th>3 oz weight, 50/50</th><th>Runs about</th></tr>" + SNAP_3OZ.map(([mph, d]) => `<tr><td class="num">${mph} mph</td><td>${d} down</td></tr>`).join("");
 $("angleTab").innerHTML = "<tr><th>Line angle at the water</th><th>Depth</th></tr>" + LINE_ANGLE.map(([deg, k]) => `<tr><td class="num">${deg}°</td><td>${k} of the line out (100 ft out: ${Math.round(k * 100)} ft)</td></tr>`).join("");
@@ -1153,13 +1221,19 @@ function startWatch() {
       stopWatch(); renderMap(); toast("Couldn't get your location. Check that location is allowed for this app."); }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 5000 });
   renderMap();
 }
-$("logBody").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("[data-dot]")) { e.preventDefault(); e.target.closest("[data-dot]").dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+$("logBody").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "pinName") { e.preventDefault(); savePin(); return; } if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".dot")) { e.preventDefault(); e.target.closest(".dot").dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
 $("logBody").addEventListener("click", (e) => {
   const find = (t) => log.find((x) => String(x.t) === String(t));
   if (e.target.closest("#mapHere")) { if (ui.watch != null) { stopWatch(); renderMap(); } else startWatch(); return; }
   const mk = e.target.closest("[data-mark]"); if (mk) { P.mark = mk.dataset.mark === "true"; savePrefs(); renderMap(); return; }
   const ml = e.target.closest("[data-maplake]"); if (ml) { ui.mapLake = ml.dataset.maplake; ui.mapSel = null; renderMap(); return; }
-  const dot = e.target.closest("[data-dot]"); if (dot) { ui.mapSel = ui.mapSel === +dot.dataset.dot ? null : +dot.dataset.dot; renderMap(); return; }
+  const dot = e.target.closest("[data-dot]"); if (dot) { ui.mapPin = null; ui.mapSel = ui.mapSel === +dot.dataset.dot ? null : +dot.dataset.dot; renderMap(); return; }
+  const pn = e.target.closest("[data-pin]"); if (pn) { ui.mapSel = null; ui.mapPin = ui.mapPin === pn.dataset.pin ? null : pn.dataset.pin; renderMap(); return; }
+  if (e.target.closest("#pinAdd")) { ui.pinForm = true; renderMap(); $("pinName").focus(); return; }
+  if (e.target.closest("#pinCancel")) { ui.pinForm = false; renderMap(); return; }
+  const qn = e.target.closest("[data-pinname]"); if (qn) { $("pinName").value = qn.dataset.pinname; return; }
+  if (e.target.closest("#pinSave")) { savePin(); return; }
+  const dp = e.target.closest("[data-delpin]"); if (dp) { const k = marks.findIndex((m) => m.id === dp.dataset.delpin); if (k >= 0) { const [gone] = marks.splice(k, 1); saveMarks(); renderMap(); toast(`Removed ${gone.name}.`, () => { marks.splice(Math.min(k, marks.length), 0, gone); saveMarks(); renderMap(); }); } return; }
   const em = e.target.closest("[data-emark]"); if (em) { const en = find(em.dataset.emark); if (en) { toast("Finding you…"); markSpot(en, true); } return; }
   const ec = e.target.closest("[data-eclear]"); if (ec) { const en = find(ec.dataset.eclear); if (en) { en.at = null; en.acc = null; saveCatches(); const keep = [$("eLen").value, $("eWho").value, $("eNote").value]; renderLog(); [$("eLen").value, $("eWho").value, $("eNote").value] = keep; } return; }
   const sp = e.target.closest("[data-esp]"); if (sp) { const en = find(ui.editing); if (en) { en.sp = sp.dataset.esp || null; saveCatches(); const keep = [$("eLen").value, $("eWho").value, $("eNote").value]; renderLog(); [$("eLen").value, $("eWho").value, $("eNote").value] = keep; } return; }
@@ -1170,7 +1244,7 @@ $("logBody").addEventListener("click", (e) => {
   const row = e.target.closest("[data-entry]"); if (row) { ui.editing = ui.editing === +row.dataset.entry ? null : +row.dataset.entry; renderLog(); }
 });
 /* ---------- backup file ---------- */
-const allData = () => ({ tally, log, stock, prep, setups: P.setups, spots: P.spots, lakeNotes: P.lakeNotes, lakeWater: P.lakeWater });
+const allData = () => ({ tally, log, stock, prep, marks, setups: P.setups, spots: P.spots, lakeNotes: P.lakeNotes, lakeWater: P.lakeWater });
 async function backupNow() {
   const now = Date.now(), text = JSON.stringify(packBackup(allData(), now)), d = new Date(now);
   const fname = `tackle-box-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
@@ -1182,7 +1256,7 @@ async function backupNow() {
 }
 function loadBackup(text) {
   const b = readBackup(text); if (!b) { toast("That isn't a tackle box backup file."); return; }
-  const m = mergeCatches({ tally, log, stock, prep }, b); tally = m.tally; log = m.log; stock = m.stock; prep = m.prep;
+  const m = mergeCatches({ tally, log, stock, prep, marks }, b); tally = m.tally; log = m.log; stock = m.stock; prep = m.prep; marks = m.marks; saveMarks();
   let lakes = 0;
   for (const raw of b.spots) { const s2 = cleanSpot(raw); if (s2 && P.spots.length < 8 && !P.spots.some((x) => keyOf(x) === keyOf(s2))) { P.spots.push(s2); lakes++; } }
   for (const [k, v] of Object.entries(b.lakeNotes)) if (!P.lakeNotes[k] && P.spots.some((x) => keyOf(x) === k)) P.lakeNotes[k] = v;
@@ -1190,7 +1264,7 @@ function loadBackup(text) {
   if (b.setups) { P.setups = cleanSetups([...P.setups, ...b.setups.filter((x) => !P.setups.some((y) => y.id === x.id || y.name.toLowerCase() === x.name.toLowerCase()))]); }
   if (!P.spot && P.spots.length) P.spot = P.spots[0];
   saveCatches(); saveStock(); savePrep(); savePrefs(); renderToday(); renderBoxes(); renderPrep(); renderPre(); renderLog();
-  toast(`Loaded. ${m.added} fish${lakes ? " and " + lakes + (lakes === 1 ? " lake" : " lakes") : ""} added. Nothing was removed.`);
+  toast(`Loaded. ${[m.added + " fish", lakes ? lakes + (lakes === 1 ? " lake" : " lakes") : "", m.addedMarks ? m.addedMarks + (m.addedMarks === 1 ? " spot" : " spots") : ""].filter(Boolean).join(m.addedMarks && lakes ? ", " : " and ")} added. Nothing was removed.`);
 }
 $("bakBtn").addEventListener("click", backupNow);
 $("bakLoad").addEventListener("click", () => $("bakFile").click());
@@ -1342,7 +1416,7 @@ async function settleOffline() {
 
 /* ---------- start ---------- */
 showTab((location.hash || "").slice(1) || "today"); renderToday(); renderBoxes(); renderPrep(); renderPre(); renderLog();
-window.TTB = { P, ui, VERSION, refresh, renderToday, wxLoad, spot, caught, findMe, loadBackup, allData, get log() { return log; }, get tally() { return tally; } };
+window.TTB = { P, ui, VERSION, refresh, renderToday, wxLoad, spot, caught, findMe, loadBackup, allData, get log() { return log; }, get tally() { return tally; }, get marks() { return marks; } };
 settleOffline();
 addEventListener("online", () => refresh(true));
 { const s = spot(); if (s && LIVE && (!fresh(s, 3 * HOUR) || P.spots.some((o) => !fresh(o, 12 * HOUR)))) setTimeout(() => refresh(true), 1200); }

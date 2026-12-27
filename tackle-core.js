@@ -634,6 +634,49 @@ export function hereInView(pts, here) {
   return wayTo(c, a).m <= Math.max(1200, span * 4);
 }
 
+/* ---------- named spots and trolling speed ---------- */
+/** Spots Tony names himself (a launch, a weed edge): [{id, name, at, lake, t}], up to 60. Anything malformed is dropped. */
+export function cleanMarks(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set(), out = [];
+  for (const m of list) {
+    if (!m || typeof m !== "object" || typeof m.id !== "string" || !/^[a-z0-9]{1,14}$/.test(m.id) || seen.has(m.id)) continue;
+    const at = cleanAt(m.at), name = typeof m.name === "string" ? m.name.replace(/\s+/g, " ").trim().slice(0, 24) : ""; if (!at || !name) continue;
+    seen.add(m.id); out.push({ id: m.id, name, at, lake: typeof m.lake === "string" ? m.lake.replace(/\s+/g, " ").trim().slice(0, 60) : "", t: Number.isFinite(m.t) ? m.t : 0 });
+    if (out.length === 60) break;
+  }
+  return out;
+}
+/** The trolling speed a bait's own notes call for, as [low, high] mph, or null when it isn't trolled. */
+// Baits whose notes give no number take the range of the baits they fish like. Rules of thumb, the same as the rest.
+const TROLL_LIKE = { "silver-spoons": [2.5, 3.5], "hair-spoons": [1.5, 2.5], "mepps-gold": [2, 3], "mepps-silver": [2, 3], "minnow-redhead": [2.5, 3.5], "perch-minnow": [1.5, 2.5], swimshad: [1.5, 2.5], quickdeath: [0.8, 1.5], floatrig: [0.8, 1.5], wirerig: [0.8, 1.5] };
+export function trollMph(l) {
+  if (!l || l.tool || !String(l.m).includes("t")) return null;
+  const m = /[Tt]roll at (\d+(?:\.\d+)?) to (\d+(?:\.\d+)?) mph/.exec(String(l.how || ""));
+  return m ? [Number(m[1]), Number(m[2])] : TROLL_LIKE[l.id] || null;
+}
+/**
+ * Boat speed in mph from the phone's recent position fixes: [{t, at, speed}] with speed in metres a second when the phone gives one.
+ * Averages the last 6 seconds so the number doesn't jump about. With no speed from the phone it uses distance over time, which needs
+ * fixes at least 3 seconds apart. Returns null when there is nothing fresh enough to go on.
+ */
+export function speedMph(samples, now) {
+  const recent = (samples || []).filter((x) => x && Number.isFinite(x.t) && now - x.t <= 6000 && now - x.t >= -1000);
+  if (!recent.length) return null;
+  const given = recent.filter((x) => Number.isFinite(x.speed) && x.speed >= 0).map((x) => x.speed);
+  let ms;
+  if (given.length) ms = given.reduce((a, b) => a + b, 0) / given.length;
+  else {
+    const pts = recent.filter((x) => cleanAt(x.at)); if (pts.length < 2) return null;
+    const a = pts[0], b = pts[pts.length - 1], dt = (b.t - a.t) / 1000; if (dt < 3) return null;
+    ms = wayTo(a.at, b.at).m / dt;
+  }
+  const mph = ms * 2.236936;
+  return mph < 0.3 ? 0 : Math.round(mph * 10) / 10;
+}
+/** Where a speed sits against a bait's range: "slow", "ok" or "fast". A tenth either side still counts as ok, since phone GPS wobbles that much. */
+export const speedFit = (mph, range) => (!range || mph == null ? null : mph < range[0] - 0.1 ? "slow" : mph > range[1] + 0.1 ? "fast" : "ok");
+
 /* ---------- how much line out ---------- */
 // Rules of thumb, not measurements of these baits. Where they come from is in the README. The page says so wherever it shows them.
 export const LINE_ANGLE = [[45, 0.7], [30, 0.5], [15, 0.25]];
@@ -662,7 +705,7 @@ const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 /** Everything worth keeping, as one object to save as a file. Forecasts are left out: they are fetched again. */
 export function packBackup(d, now) {
   return { app: "tonys-tackle-box", v: 1, made: now, tally: cleanTally(d.tally), log: cleanLog(d.log), stock: cleanStock(d.stock), prep: cleanPrep(d.prep),
-    setups: cleanSetups(d.setups), spots: Array.isArray(d.spots) ? d.spots.slice(0, 8) : [], lakeNotes: d.lakeNotes || {}, lakeWater: d.lakeWater || {} };
+    setups: cleanSetups(d.setups), spots: Array.isArray(d.spots) ? d.spots.slice(0, 8) : [], lakeNotes: d.lakeNotes || {}, lakeWater: d.lakeWater || {}, marks: cleanMarks(d.marks) };
 }
 /** A backup file's text, checked. Returns the same shape as packBackup or null when it isn't one of ours. Treated as untrusted. */
 export function readBackup(text) {
@@ -670,7 +713,7 @@ export function readBackup(text) {
   if (!o || typeof o !== "object" || o.app !== "tonys-tackle-box" || o.v !== 1) return null;
   const str = (m, n) => (m && typeof m === "object" ? Object.fromEntries(Object.entries(m).filter(([k, v]) => /^-?\d{1,3}\.\d\d,-?\d{1,3}\.\d\d$/.test(k) && typeof v === "string").slice(0, 8).map(([k, v]) => [k, v.slice(0, n)])) : {});
   return { made: Number.isFinite(o.made) ? o.made : 0, tally: cleanTally(o.tally), log: cleanLog(o.log), stock: cleanStock(o.stock), prep: cleanPrep(o.prep),
-    setups: Array.isArray(o.setups) ? cleanSetups(o.setups) : null, spots: Array.isArray(o.spots) ? o.spots.slice(0, 8) : [], lakeNotes: str(o.lakeNotes, 800), lakeWater: str(o.lakeWater, 8) };
+    setups: Array.isArray(o.setups) ? cleanSetups(o.setups) : null, spots: Array.isArray(o.spots) ? o.spots.slice(0, 8) : [], lakeNotes: str(o.lakeNotes, 800), lakeWater: str(o.lakeWater, 8), marks: cleanMarks(o.marks) };
 }
 /**
  * Fold a backup into what's on the phone without losing anything: fish in the backup that aren't here are added (matched by bait and time),
@@ -682,7 +725,8 @@ export function mergeCatches(cur, bak) {
   const tally = {}; for (const l of LURES) { const n = Math.max(cur.tally[l.id] || 0, bak.tally[l.id] || 0, log.filter((e) => e.id === l.id).length); if (n) tally[l.id] = n; }
   const stock = { ...bak.stock, ...cur.stock };
   const mineIds = new Set(cur.prep.mine.map((m) => m.t.toLowerCase())), prep = { done: { ...bak.prep.done, ...cur.prep.done }, mine: [...cur.prep.mine, ...bak.prep.mine.filter((m) => !mineIds.has(m.t.toLowerCase()))].slice(0, 40) };
-  return { log, tally, stock: cleanStock(stock), prep: cleanPrep(prep), added: log.length - cur.log.length };
+  const myMarks = cleanMarks(cur.marks), marks = cleanMarks([...myMarks, ...cleanMarks(bak.marks).filter((m) => !myMarks.some((x) => x.id === m.id))]);
+  return { log, tally, stock: cleanStock(stock), prep: cleanPrep(prep), marks, added: log.length - cur.log.length, addedMarks: marks.length - myMarks.length };
 }
 
 /* ---------- Tony's lakes ---------- */

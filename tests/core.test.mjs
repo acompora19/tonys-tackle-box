@@ -1,6 +1,6 @@
 // Checks for tackle-core.js and the files the offline copy needs. Run with: node tests/core.test.mjs
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodFits, rodOf, rigFor, cleanStock, CLASSES, DEFAULT_SETUPS, classFits, cleanSetups, bestSetup, catchSummary, packBackup, readBackup, mergeCatches, cleanAt, lakeHistory, wayTo, distWords, compass8, plotSpots, hereInView, lineOut, LINE_ANGLE, SNAP_3OZ, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
+import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodFits, rodOf, rigFor, cleanStock, CLASSES, DEFAULT_SETUPS, classFits, cleanSetups, bestSetup, catchSummary, packBackup, readBackup, mergeCatches, cleanAt, lakeHistory, wayTo, distWords, compass8, plotSpots, hereInView, lineOut, LINE_ANGLE, SNAP_3OZ, cleanMarks, trollMph, speedMph, speedFit, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
 import { packForecast, HOUR } from "../weather-core.js";
 import { HOT, PH } from "../photos.js";
 import { ART, artPieces, lureSvg } from "../lure-art.js";
@@ -194,6 +194,24 @@ ok(PREP_GROUPS.every(([g]) => PREP.some((p) => p.g === g)), "every trip list gro
   ok(lineOut(lureById("mepps-ft")).kind === "nolip" && lineOut(lureById("mepps-ft")).short.includes("top few feet") && lineOut(lureById("mepps-ft")).deeper.includes("snap weight") && lineOut(lureById("diamond-big")).short.includes("sinks") && lineOut(lureById("harness")).kind === "rig" && lineOut(lureById("harness")).short.includes("tick bottom"), "blade baits need weight, the big spoon sinks, and harnesses are weighted to the bottom");
   ok(LINE_ANGLE.map((r) => r.join()).join(" ") === "45,0.7 30,0.5 15,0.25" && SNAP_3OZ.length === 3 && SNAP_3OZ.every(([mph, d], i) => mph > 0 && /ft$/.test(d) && (i === 0 || mph > SNAP_3OZ[i - 1][0])), "the line angle and snap weight tables");
   ok(PREP.some((x) => x.id === "fix-linemark" && x.g === "fix"), "marking the line at 50 and 100 feet is on the trip list");
+}
+
+// named spots and trolling speed
+{
+  const M = cleanMarks([{ id: "a1", name: "  Launch  ramp ", at: [47.991234567, -84.77], lake: "Wawa area", t: 5 }, { id: "a1", name: "dup", at: [47.99, -84.77] }, { id: "bad id", name: "x", at: [47.99, -84.77] }, { id: "b2", name: "", at: [47.99, -84.77] }, { id: "c3", name: "No place", at: [200, 0] }, { id: "d4", name: "A name that is much too long to keep whole", at: [48, -85] }, null, "x"]);
+  ok(M.length === 2 && M[0].name === "Launch ramp" && M[0].at.join() === "47.99123,-84.77" && M[0].lake === "Wawa area" && M[1].name.length === 24 && M[1].lake === "" && M[1].t === 0 && cleanMarks("x").length === 0, "named spots are cleaned: one per id, a real position and a name needed");
+  ok(cleanMarks(Array.from({ length: 80 }, (_, i) => ({ id: "m" + i, name: "S" + i, at: [48, -85] }))).length === 60, "at most sixty named spots are kept");
+  const cur = { tally: {}, log: [], stock: cleanStock({}), prep: cleanPrep({}), marks: [M[0]] };
+  const bak = readBackup(JSON.stringify(packBackup({ tally: {}, log: [], stock: {}, prep: {}, setups: DEFAULT_SETUPS, spots: [], lakeNotes: {}, lakeWater: {}, marks: [{ ...M[0], name: "Renamed elsewhere" }, { id: "z9", name: "Weed edge", at: [47.995, -84.76], lake: "Wawa area", t: 9 }, { id: "bad", name: "Nowhere", at: null }] }, 7)));
+  const mg = mergeCatches(cur, bak);
+  ok(bak.marks.length === 2 && mg.marks.length === 2 && mg.addedMarks === 1 && mg.marks[0].name === "Launch ramp" && mg.marks[1].name === "Weed edge", "named spots go into a backup, and loading adds the missing ones without changing this phone's");
+  ok(mergeCatches({ ...cur, marks: undefined }, readBackup(JSON.stringify(packBackup({ tally: {}, log: [], stock: {}, prep: {} }, 1)))).marks.length === 0, "an older backup with no named spots still loads");
+  for (const l of LURES) { const r = trollMph(l), trolled = !l.tool && String(l.m).includes("t"); ok(trolled ? !!(r && r[0] > 0 && r[1] > r[0] && r[1] <= 5) : r === null, l.id + (trolled ? " has a trolling speed range" : " has no trolling speed")); }
+  ok(trollMph(lureById("mepps-ft")).join() === "2,3" && trollMph(lureById("harness")).join() === "0.8,1.5" && trollMph(lureById("mepps-gold")).join() === "2,3" && trollMph(lureById("magnum")).join() === "3,4", "the range comes from the bait's own notes, or from the baits it fishes like");
+  ok(speedMph([{ t: 1000, at: [48, -85], speed: 1.2 }, { t: 3000, at: [48, -85], speed: 1.3 }], 4000) === 2.8, "speed is the average of the phone's last few readings, in mph");
+  ok(speedMph([{ t: 0, at: [48, -85], speed: null }, { t: 4000, at: [48.00005, -85], speed: null }], 4500) === 3.1 && speedMph([{ t: 0, at: [48, -85], speed: null }, { t: 1500, at: [48.00005, -85], speed: null }], 2000) === null, "with no speed from the phone it uses distance over time, given a few seconds to work with");
+  ok(speedMph([{ t: 0, at: [48, -85], speed: 1 }], 9000) === null && speedMph([], 5) === null && speedMph(null, 5) === null && speedMph([{ t: 0, at: [48, -85], speed: 0.05 }], 100) === 0 && speedMph([{ t: 0, at: [48, -85], speed: -1 }], 100) === null, "an old reading counts for nothing, a crawl reads as stopped, and a minus-one from the phone is no reading");
+  ok(speedFit(2.7, [2, 3]) === "ok" && speedFit(1.8, [2, 3]) === "slow" && speedFit(3.2, [2, 3]) === "fast" && speedFit(3.05, [2, 3]) === "ok" && speedFit(null, [2, 3]) === null && speedFit(2, null) === null, "a speed is slow, good or fast for a bait, with a tenth of slack");
 }
 
 // the offline copy

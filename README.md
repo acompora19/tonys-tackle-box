@@ -51,6 +51,8 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 - **Lake notes**: free text per lake in `P.lakeNotes` (800 characters each), shown on the Today tab whenever that lake is picked.
 - **Setups and rigging**: `CLASSES`, `DEFAULT_SETUPS`, `classFits`, `cleanSetups`, `bestSetup` and `rigFor` in `tackle-core.js`. A setup is a rod and reel pair with a kind (light, medium, medium-heavy, heavy). The Setup row at the top of Today is one choice at a time: a single pair, or Both (All with three or more), and picks keep to what that can fish. Starts with the Fuego on the medium rod and the Abu 4600 on the heavy rod. These fits are rules of thumb.
 - **Mark the spot**: with marking on (Log tab, on by default), Caught one also saves the phone's GPS position on the fish (`at`, `acc` in `ttb.log`). The Log's "Where they bit" card draws one lake's spots as a north-up dot picture with a scale bar and no map underneath (`plotSpots`), and "Show where I am" follows the phone and gives the distance and direction to a spot (`wayTo`, `distWords`, `compass8`). Spots are in the backup file. Nothing is sent anywhere.
+- **Named spots**: "Mark this spot" on the Where they bit card saves where the boat is under a name (Launch, Weed edge), drawn as a triangle with its name on that lake's picture. Kept in `ttb.marks` (`cleanMarks`, up to 60) and in the backup file.
+- **Trolling speed**: "Show my speed" on Today reads the phone's GPS speed (`speedMph`, a six-second average) and says whether it suits Line 1 and Line 2 of the open part, using each bait's own "troll at" range (`trollMph`, `speedFit`). It stops when you leave Today or the app goes to the background, to save battery. A phone's GPS speed is only good to a few tenths of a mph at trolling speeds.
 - **Last time here**: the lake card on Today shows today's count and the last day a fish came from that lake, with its top baits (`lakeHistory`).
 - **How much line out**: `lineOut` in `tackle-core.js` gives each trolling bait a lead, a rough running depth and a way to go deeper, by whether it has a lip and how deep it dives. It shows on each line of the trolling spread, on the bait's page and in Tips. These are rules of thumb for the kind of bait, not measurements of Tony's lures; see "Where the line-out numbers come from".
 - **Log and backup**: the Log tab lists every fish from Caught one (lure, species, lake, weather, and optional length, who, note), sums what is working at each lake, and makes or loads a backup file. `catchSummary`, `packBackup`, `readBackup` and `mergeCatches` in `tackle-core.js`. Loading a backup only adds; it never removes or lowers anything.
@@ -77,7 +79,7 @@ None of Tony's baits were measured. The app gives ranges by kind of bait and say
 
 1. `npm test` (the lure list, drawings, photos, picking rules, lakes, and that every file is in the offline list).
 2. `python3 tests/browser/offline.py` (drives the page in headless Chrome with the weather service and the phone's location faked: setup, lakes, rod and reel setups, the day, catches, the log and backup, boxes, weather, prep, airplane mode, Liar's Ruler sharing).
-3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v12` → `ttb-v13`). Phones only pick up a release when it changes.
+3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v13` → `ttb-v14`). Phones only pick up a release when it changes.
 4. Push to `main`.
 
 ## Not checked yet
