@@ -204,7 +204,7 @@ details.loc summary{font-weight:400;font-size:14px;color:var(--muted);text-decor
       <button class="btn" id="wxUpdate" type="button">Update forecast</button>
     </div>
     <div class="lakes" id="lakeChips" role="group" aria-label="Lake"></div>
-    <div class="setuprow"><p class="lbl">Setup</p><div class="lakes" id="setupChips" role="group" aria-label="Rod and reel setups in the boat"></div></div>
+    <div class="setuprow"><p class="lbl">Setup</p><div class="lakes" id="setupChips" role="group" aria-label="Which rod and reel you are using"></div></div>
     <div class="setupedit" id="setupEdit" hidden></div>
     <div class="days" id="dayChips" role="group" aria-label="Day"></div>
     <details class="prefs" id="prefBox">
@@ -341,6 +341,9 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .morebar .chip[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
 .setuprow{display:flex;align-items:center;gap:8px}
 .setuprow .lbl{margin:0;flex:none}
+.setuprow .lakes{gap:5px;min-width:0}
+.setuprow .chip{padding:7px 10px}
+.setuprow .chip[data-setup="edit"]{border-style:dashed;color:var(--mute,inherit)}
 .setupedit{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:10px}
 .setupedit .srow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
 .setupedit .srow b{font-weight:600;font-size:15px}
@@ -447,7 +450,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
       <li><b>Fuego:</b> Daiwa Fuego LT3000 spinning reel, 20 lb braid, on the medium spinning rod from the last Canada trip. Jigs, soft plastics, walleye cranks, harnesses, and casting spoons, Aglias and spinnerbaits. A fine pike rod with a wire leader on it.</li>
       <li><b>Trolling on the Fuego:</b> yes, for the smaller baits: Mepps #3 and #4, the regular spoons, walleye cranks and harnesses, at 2 to 3 mph. Set the drag a little looser than for casting, because the moving boat adds to every hit. Put a ball bearing swivel ahead of the leader so a spinner can't twist the line. Cast the big-bladed bucktails on it, but troll those on the heavy rod.</li>
       <li><b>Heavy rod:</b> Abu 4600 baitcaster, 40 lb braid, on the heavy casting rod. The four heaviest baits (Squeaky Pete, Magnum, Aglia 5 Tandem, the 2-1/4 oz spoon) and long fast trolling passes for big fish.</li>
-      <li>Bringing only one? Tap the other off in the Setup row at the top of the Today tab, and the picks stick to what's in the boat. Edit there adds another rod and reel.</li>
+      <li>Pick the one you are using in the Setup row at the top of the Today tab, and the picks stick to what it can fish. Both uses the two together. Edit there adds another rod and reel.</li>
       <li>Every bait's page says which rod, leader and snap it goes on.</li>
     </ul>
   </div>
@@ -514,7 +517,7 @@ import { HOT, PH } from "./photos.js";
 import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v10";
+const VERSION = "ttb-v11";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);
@@ -538,7 +541,9 @@ P.lakeNotes = P.lakeNotes && typeof P.lakeNotes === "object" ? Object.fromEntrie
 P.setup = P.setup === true; if (P.span !== "all") P.span = "now"; P.setups = cleanSetups(P.setups);
 // Which setups are in the boat today. A phone that had "Fuego only" or "Heavy rod only" set in an older version keeps that choice.
 if (!Array.isArray(P.inBoat)) P.inBoat = P.rod === "light" ? ["fuego"] : P.rod === "heavy" ? ["abu"] : P.setups.map((x) => x.id);
-P.inBoat = P.inBoat.filter((id) => P.setups.some((x) => x.id === id)); if (!P.inBoat.length) P.inBoat = P.setups.map((x) => x.id);
+P.inBoat = P.inBoat.filter((id) => P.setups.some((x) => x.id === id));
+// One choice at a time: a single setup, or all of them. Anything in between (from v10's on/off chips) becomes all.
+if (P.inBoat.length !== 1) P.inBoat = P.setups.map((x) => x.id);
 delete P.rod;
 const boat = () => P.setups.filter((x) => P.inBoat.includes(x.id));
 const shortName = (x) => { const n = x.name.split(" + ")[0].trim(); return n.length > 16 ? n.slice(0, 15) + "…" : n; };
@@ -695,9 +700,9 @@ function pullHtml(bl) {
   const byBox = BOXES.map((b) => [b, [...need.values()].filter((l) => l.box === b.id)]).filter(([, ls]) => ls.length);
   return `<details class="card pull"${ui.pullOpen ? " open" : ""}><summary>${need.size} baits cover this whole day. See which.</summary>${byBox.map(([b, ls]) => `<div class="pullrow"><span class="tag ${b.id}">${esc(b.name)}</span><div class="pullset">${ls.map((l) => `<button type="button" class="pullbait" data-lure="${l.id}">${art(l)}<span>${esc(l.n)}</span></button>`).join("")}</div></div>`).join("")}</details>`;
 }
-/** The rod and reel pairs in the boat today. Tap one to leave it home; the picks keep to what the rest can fish. */
+/** Which rod and reel is in use: one of them, or Both (All with three or more). The picks keep to what that can fish. */
 function renderSetups() {
-  $("setupChips").innerHTML = P.setups.map((x) => `<button type="button" class="chip" data-setup="${x.id}" aria-pressed="${P.inBoat.includes(x.id)}" aria-label="${esc(x.name)}">${esc(shortName(x))}</button>`).join("") + `<button type="button" class="chip" data-setup="edit" aria-expanded="${!!ui.setupEdit}">${ui.setupEdit ? "Done" : "Edit"}</button>`;
+  $("setupChips").innerHTML = P.setups.map((x) => `<button type="button" class="chip" data-setup="${x.id}" aria-pressed="${P.inBoat.length === 1 && P.inBoat[0] === x.id}" aria-label="${esc(x.name)}">${esc(shortName(x))}</button>`).join("") + (P.setups.length > 1 ? `<button type="button" class="chip" data-setup="all" aria-pressed="${P.inBoat.length > 1}">${P.setups.length === 2 ? "Both" : "All"}</button>` : "") + `<button type="button" class="chip" data-setup="edit" aria-expanded="${!!ui.setupEdit}">${ui.setupEdit ? "Done" : "Edit"}</button>`;
   const ed = $("setupEdit"); ed.hidden = !ui.setupEdit; if (!ui.setupEdit) return;
   const cls = ui.newCls || "medium";
   ed.innerHTML = P.setups.map((x) => `<div class="srow"><div><b>${esc(x.name)}</b><span>${CLASSES[x.cls]}. ${CLASS_NOTE[x.cls]}</span></div>${P.setups.length > 1 ? `<button type="button" class="see" data-delsetup="${x.id}" aria-label="Remove ${esc(x.name)}">Remove</button>` : ""}</div>`).join("")
@@ -708,9 +713,9 @@ function renderSetups() {
 $("setupChips").addEventListener("click", (e) => {
   const b = e.target.closest("[data-setup]"); if (!b) return;
   if (b.dataset.setup === "edit") { ui.setupEdit = !ui.setupEdit; renderSetups(); return; }
-  const id = b.dataset.setup, on = P.inBoat.includes(id);
-  if (on && P.inBoat.length === 1) { toast("Keep at least one setup in the boat."); return; }
-  P.inBoat = on ? P.inBoat.filter((x) => x !== id) : [...P.inBoat, id]; savePrefs(); renderToday();
+  const id = b.dataset.setup, one = P.setups.find((x) => x.id === id);
+  P.inBoat = one ? [id] : P.setups.map((x) => x.id); savePrefs(); renderToday();
+  toast(one ? `Picks now stick to what the ${one.name} can fish.` : "Picks now use every setup you have.");
 });
 $("setupEdit").addEventListener("click", (e) => {
   const c = e.target.closest("[data-newcls]"); if (c) { const keep = ($("setupName") || {}).value || ""; ui.newCls = c.dataset.newcls; renderSetups(); $("setupName").value = keep; return; }
@@ -718,7 +723,7 @@ $("setupEdit").addEventListener("click", (e) => {
   if (d) { P.setups = P.setups.filter((x) => x.id !== d.dataset.delsetup); P.inBoat = P.inBoat.filter((x) => x !== d.dataset.delsetup); if (!P.inBoat.length) P.inBoat = P.setups.map((x) => x.id); savePrefs(); renderToday(); return; }
   if (e.target.closest("#setupAdd")) {
     const name = ($("setupName").value || "").replace(/\s+/g, " ").trim().slice(0, 30); if (!name) { $("setupName").focus(); return; }
-    const id = "s" + Date.now().toString(36); P.setups = cleanSetups([...P.setups, { id, name, cls: ui.newCls || "medium" }]); if (P.setups.some((x) => x.id === id)) P.inBoat.push(id);
+    const id = "s" + Date.now().toString(36); P.setups = cleanSetups([...P.setups, { id, name, cls: ui.newCls || "medium" }]); if (P.setups.some((x) => x.id === id)) P.inBoat = [id];
     ui.newCls = null; savePrefs(); renderToday();
   }
 });

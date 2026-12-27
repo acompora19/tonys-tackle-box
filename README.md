@@ -49,7 +49,7 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 - **Lakes**: the three starting spots around Wawa are `LAKES` in `tackle-core.js`. Anything else is added in the app (nearest town, latitude and longitude, or the phone's location) and saved on the phone, up to eight. Update forecast saves every lake in one tap, and water color is remembered per lake.
 - **Weather tab**: `renderWx` in `index.html` lays the saved forecast out as weather (small-boat call, next 12 hours, barometer, seven days, light and moon) using the helpers in `weather-core.js`. It makes no requests of its own.
 - **Lake notes**: free text per lake in `P.lakeNotes` (800 characters each), shown on the Today tab whenever that lake is picked.
-- **Setups and rigging**: `CLASSES`, `DEFAULT_SETUPS`, `classFits`, `cleanSetups`, `bestSetup` and `rigFor` in `tackle-core.js`. A setup is a rod and reel pair with a kind (light, medium, medium-heavy, heavy). The Setup row at the top of Today picks which pairs are in the boat, and picks keep to what those can fish. Starts with the Fuego on the medium rod and the Abu 4600 on the heavy rod. These fits are rules of thumb.
+- **Setups and rigging**: `CLASSES`, `DEFAULT_SETUPS`, `classFits`, `cleanSetups`, `bestSetup` and `rigFor` in `tackle-core.js`. A setup is a rod and reel pair with a kind (light, medium, medium-heavy, heavy). The Setup row at the top of Today is one choice at a time: a single pair, or Both (All with three or more), and picks keep to what that can fish. Starts with the Fuego on the medium rod and the Abu 4600 on the heavy rod. These fits are rules of thumb.
 - **Log and backup**: the Log tab lists every fish from Caught one (lure, species, lake, weather, and optional length, who, note), sums what is working at each lake, and makes or loads a backup file. `catchSummary`, `packBackup`, `readBackup` and `mergeCatches` in `tackle-core.js`. Loading a backup only adds; it never removes or lowers anything.
 - **What's left**: Running low, All gone and Lost one on each bait's page are saved under `ttb.stock`. All gone takes a bait out of the picks; everything marked shows on the restock list under Prep.
 - **Trip list**: the fix, buy, pack and phone jobs are `PREP` in `tackle-core.js`. Ticks and hand-added items are saved on the phone under `ttb.prep`.
@@ -63,7 +63,7 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 
 1. `npm test` (the lure list, drawings, photos, picking rules, lakes, and that every file is in the offline list).
 2. `python3 tests/browser/offline.py` (drives the page in headless Chrome with the weather service and the phone's location faked: setup, lakes, rod and reel setups, the day, catches, the log and backup, boxes, weather, prep, airplane mode, Liar's Ruler sharing).
-3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v10` → `ttb-v11`). Phones only pick up a release when it changes.
+3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v11` → `ttb-v12`). Phones only pick up a release when it changes.
 4. Push to `main`.
 
 ## Not checked yet
