@@ -152,6 +152,21 @@ details.loc summary{font-weight:400;font-size:14px;color:var(--muted);text-decor
 .lakerow span{font-size:15px;font-weight:600}
 .lakerow input{min-width:0;border:1px solid var(--rule);background:var(--canvas);border-radius:4px;padding:7px 9px;min-height:40px}
 #spanChips .chip{flex:1;text-align:center}
+.part{padding:0;overflow:hidden}
+.part.open{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.parthead{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;width:100%;background:none;border:0;padding:10px 14px;text-align:left;color:inherit;min-height:56px}
+.part.open .parthead{padding:10px 0 0;width:100%}
+.parthead b{font-family:var(--font-display);font-weight:400;font-size:23px}
+.part.open .parthead b{font-size:25px}
+.parthead .time{font-family:var(--font-label);font-size:.78rem;color:var(--muted);white-space:nowrap;margin-left:8px}
+.tog{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--ink);border-radius:999px;font-size:24px;line-height:1;font-weight:400;flex:none}
+.part.open .tog{background:var(--ink);color:var(--paper)}
+.ph2{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ph2 .rowcond{font-size:14px;color:var(--muted)}
+.part.past{opacity:.62}
+.best,.nowtag{display:inline-block;white-space:nowrap}
+.parthead .ph1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 0}
+.parthead .ph1 .time{margin-left:8px}
 .pull summary{cursor:pointer;font-weight:600;font-size:15px}
 .pull .pullrow{margin-top:10px}
 .pullset{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:6px}
@@ -391,7 +406,7 @@ import { HOT, PH } from "./photos.js";
 import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v5";
+const VERSION = "ttb-v6";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);
@@ -415,8 +430,9 @@ P.setup = P.setup === true; if (P.span !== "all") P.span = "now";
 let tally = cleanTally(store.get("ttb.tally", {}));
 let log = cleanLog(store.get("ttb.log", []));
 let prep = cleanPrep(store.get("ttb.prep", null));
-// block: which part of the day is opened up. hero: the conditions shown in it. cond: the conditions right now, if a forecast covers now.
-const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [], block: null, hero: null, cond: null, jump: null, fr: null, renaming: null, dayPicked: false, geoAge: 30000 };   // geoAge: how old a location fix may be, in ms
+// opened: which parts of the day are opened up (null = the usual: the current one, or all of them if that was asked for).
+// blocks: the parts of the day on screen. cond: the conditions right now, if a forecast covers now.
+const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [], opened: null, blocks: [], cond: null, jump: null, fr: null, renaming: null, dayPicked: false, geoAge: 30000 };   // geoAge: how old a location fix may be, in ms
 const savePrefs = () => store.set("ttb.prefs", P);
 const saveCatches = () => { store.set("ttb.tally", tally); store.set("ttb.log", log); };
 // Liar's Ruler lives at the same address, so its saved spot and forecast can be read here. Nothing of its is ever changed.
@@ -473,7 +489,7 @@ async function refresh(quiet, every) {
   const rest = P.spots.filter((o) => keyOf(o) !== keyOf(s) && (every || !fresh(o, 30 * MIN)));
   say(rest.length ? `Saving 1 of ${rest.length + 1}…` : "Updating…");
   let ok = false;
-  try { await fetchSpot(s); ok = true; ui.day = 0; ui.dayPicked = false; ui.block = null; } catch {}
+  try { await fetchSpot(s); ok = true; ui.day = 0; ui.dayPicked = false; ui.opened = null; } catch {}
   if (ok) { renderToday(); for (const [i, o] of rest.entries()) { say(`Saving ${i + 2} of ${rest.length + 1}…`); try { await fetchSpot(o); } catch {} renderPre(); } }
   const have = P.spots.filter((o) => fresh(o, HOUR)).length;
   if (!quiet) toast(!ok ? "Couldn't reach the weather. The saved forecast is still here." : P.spots.length > 1 ? `Forecast saved for ${have} of ${P.spots.length} lakes.` : "Forecast saved on this phone.");
@@ -516,52 +532,45 @@ const opts = () => ({ how: P.how, water: P.water, cover: P.cover, tally, log });
 const pickList = (c, sp, n) => (P.how === "troll" ? spreadPicks(c, sp, n, opts()) : picks(c, sp, n, opts()));
 function clock(t, off) { const d = new Date(t + off * 1000), h = d.getUTCHours(), m = d.getUTCMinutes(); return ((h + 11) % 12) + 1 + (m ? ":" + String(m).padStart(2, "0") : "") + (h >= 12 ? " pm" : " am"); }
 function dayLabel(t, off, i) { const d = new Date(t + off * 1000 + 12 * HOUR); return (i === 0 ? "Today, " : "") + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
-function pickHtml(p, sp) {
+function pickHtml(p, sp, ci, tie) {
   const l = p.l, b = boxOf(l);
-  return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${p.line ? `<span class="lineno">Line ${p.line}</span>` : ""}${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span></span></button>
-    <div class="pick-acts"><button type="button" class="tag ${b.id}" data-goto="${l.id}" aria-label="Show it in ${esc(b.name)}">${esc(b.name)} ›</button>${fishN(l)}<button type="button" class="caught" data-caught="${l.id}" data-sp="${sp}" aria-label="Caught one on ${esc(l.n)}">+ Caught one</button></div></li>`;
+  return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${tie ? '<span class="swap">Tie on</span>' : ""}${p.line ? `<span class="lineno">Line ${p.line}</span>` : ""}${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span></span></button>
+    <div class="pick-acts"><button type="button" class="tag ${b.id}" data-goto="${l.id}" aria-label="Show it in ${esc(b.name)}">${esc(b.name)} ›</button>${fishN(l)}<button type="button" class="caught" data-caught="${l.id}" data-sp="${sp}" data-ci="${ci}" aria-label="Caught one on ${esc(l.n)}">+ Caught one</button></div></li>`;
 }
 const condWords = (c) => { const a = [SKY[c.sky], c.eye ? WIND[c.wind] : WIND[c.wind] + " " + c.windMph + " mph", TREND[c.trend]]; if (c.temp != null) a.push(c.temp + "°F"); return a; };
-/** One part of the day opened up: conditions, how to fish it, and the picks with their buttons. */
-function blockHtml(c, tags, off) {
-  const sps = P.target === "both" ? ["p", "w"] : [P.target];
+const species = () => (P.target === "both" ? ["p", "w"] : [P.target]);
+/**
+ * One part of the day. Closed, it is one line with the top pike and walleye bait drawn small. Open, it has the conditions,
+ * how to fish it, and the picks with their buttons. The header opens and closes it. o: {open, tags, off, past, was, solo}.
+ * was: the baits in the water during the part before, by species, so a new one can be marked "Tie on".
+ */
+function partHtml(c, i, o) {
+  const sps = species(), tags = o.tags.map(([cls, t]) => ` <span class="${cls}">${t}</span>`).join("");
+  const time = c.eye ? "" : `<span class="time">${clock(c.from, o.off)} to ${clock(c.to, o.off)}</span>`;
+  const tog = o.solo ? "" : `<span class="tog" aria-hidden="true">${o.open ? "&minus;" : "+"}</span>`;
+  if (!o.open) {
+    const mini = c.storm ? "" : sps.map((sp) => { const p = pickList(c, sp, 1)[0]; return p ? art(p.l) : ""; }).join("");
+    return `<article class="card part${o.past ? " past" : ""}"><button type="button" class="parthead" data-part="${i}" aria-expanded="false" aria-label="Open ${c.name}"><span class="ph1"><b>${c.name}</b>${tags}${time}</span>${tog}<span class="ph2"><span class="rowcond">${c.storm ? "Thunderstorms. Stay off the water." : esc(condWords(c).slice(0, 3).join(" · "))}</span><span class="mini">${mini}</span></span></button></article>`;
+  }
   let body = "", lines = false;
   for (const sp of sps) {
     const name = sp === "p" ? "Pike" : "Walleye", ps = c.storm ? [] : pickList(c, sp, sps.length > 1 ? 3 : 4);
     if (ps.some((p) => p.line)) lines = true;
     body += `<p class="sub">${name}</p><p class="plan">${planLine(c, sp, opts())}</p>`;
-    if (!c.storm) body += ps.length ? `<ul class="picks">${ps.map((p) => pickHtml(p, sp)).join("")}</ul>` : `<p class="note">Nothing in your boxes fits ${name.toLowerCase()} with this method. Tap Change above.</p>`;
+    if (!c.storm) body += ps.length ? `<ul class="picks">${ps.map((p, k) => pickHtml(p, sp, i, k < 2 && !!o.was && !!o.was[sp] && !o.was[sp].has(p.l.id))).join("")}</ul>` : `<p class="note">Nothing in your boxes fits ${name.toLowerCase()} with this method. Tap Change above.</p>`;
     if (c.storm) break;
   }
   if (lines) body += `<p class="note">Line 1 and Line 2 are picked to look different from each other. When one gets bit, switch the other line to match it.</p>`;
-  return `<article class="card block" id="hero"><div class="block-head"><h3>${c.name}${tags.map(([cls, t]) => ` <span class="${cls}">${t}</span>`).join("")}</h3>${c.eye ? "" : `<span class="time">${clock(c.from, off)} to ${clock(c.to, off)}</span>`}</div><div class="cond">${condWords(c).map((x) => `<span>${x}</span>`).join("")}</div>${body}</article>`;
+  const head = o.solo ? `<div class="parthead"><span class="ph1"><b>${c.name}</b>${tags}${time}</span></div>` : `<button type="button" class="parthead" data-part="${i}" aria-expanded="true" aria-label="Close ${c.name}"><span class="ph1"><b>${c.name}</b>${tags}${time}</span>${tog}</button>`;
+  return `<article class="card part open block">${head}<div class="cond">${condWords(c).map((x) => `<span>${x}</span>`).join("")}</div>${body}</article>`;
 }
-/** A closed part of the day: one line, with the top pike and walleye bait drawn small. Tap to open it. */
-function rowHtml(c, i, best, off, past) {
-  const sps = P.target === "both" ? ["p", "w"] : [P.target];
-  const mini = c.storm ? "" : sps.map((sp) => { const p = pickList(c, sp, 1)[0]; return p ? art(p.l) : ""; }).join("");
-  return `<button type="button" class="blockrow${past ? " past" : ""}" data-block="${i}" aria-label="Open ${c.name}"><span><b>${c.name}</b>${best ? ' <span class="best">Best window</span>' : ""}<span class="time">${clock(c.from, off)} to ${clock(c.to, off)}</span><span class="rowcond">${c.storm ? "Thunderstorms. Stay off the water." : esc(condWords(c).slice(0, 3).join(" · "))}</span></span><span class="mini">${mini}</span></button>`;
-}
-/**
- * The whole day on one screen, for a day spent out on the water: every part of the day with its two baits per fish,
- * a "Tie on" mark where a bait is new since the part before, and one list of every bait the day calls for.
- */
-function dayHtml(bl, bi, ni, off, tomorrow) {
-  const sps = P.target === "both" ? ["p", "w"] : [P.target];
-  const plan = bl.map((c) => (c.storm ? null : Object.fromEntries(sps.map((sp) => [sp, pickList(c, sp, 2)]))));
-  const need = new Map(); for (const pl of plan) if (pl) for (const sp of sps) for (const p of pl[sp]) need.set(p.l.id, p.l);
+/** Every bait the day's top two picks call for, grouped by the box it lives in. Closed until tapped. */
+function pullHtml(bl) {
+  const sps = species(), need = new Map();
+  for (const c of bl) if (!c.storm) for (const sp of sps) for (const p of pickList(c, sp, 2)) need.set(p.l.id, p.l);
+  if (!need.size) return "";
   const byBox = BOXES.map((b) => [b, [...need.values()].filter((l) => l.box === b.id)]).filter(([, ls]) => ls.length);
-  const pull = need.size ? `<details class="card pull"><summary>${need.size} baits cover this whole day. See which.</summary>${byBox.map(([b, ls]) => `<div class="pullrow"><span class="tag ${b.id}">${esc(b.name)}</span><div class="pullset">${ls.map((l) => `<button type="button" class="pullbait" data-lure="${l.id}">${art(l)}<span>${esc(l.n)}</span></button>`).join("")}</div></div>`).join("")}</details>` : "";
-  const cards = bl.map((c, i) => {
-    const prev = i > 0 ? plan[i - 1] : null, tags = [];
-    if (i === ni) tags.push(["nowtag", "Now"]); if (i === bi) tags.push(["best", "Best window"]);
-    const body = c.storm ? `<p class="plan">Thunderstorms. Stay off the water.</p>` : sps.map((sp) => {
-      const was = new Set(prev && prev[sp] ? prev[sp].map((p) => p.l.id) : []);
-      return `<p class="sub">${sp === "p" ? "Pike" : "Walleye"}</p><div class="daypair">${plan[i][sp].map((p) => `<button type="button" class="daybait" data-lure="${p.l.id}">${art(p.l)}<span class="dn">${prev && prev[sp] && !was.has(p.l.id) ? '<span class="swap">Tie on</span>' : ""}${p.line ? `<span class="lineno">Line ${p.line}</span>` : ""}${esc(p.l.n)}</span></button>`).join("")}</div>`;
-    }).join("");
-    return `<article class="card dayblock${i === ni ? " isnow" : ""}"><button type="button" class="dayhead" data-block="${i}" aria-label="Open ${c.name} with reasons and Caught one"><h3>${c.name}${tags.map(([cls, t]) => ` <span class="${cls}">${t}</span>`).join("")}</h3><span class="time">${clock(c.from, off)} to ${clock(c.to, off)} ›</span></button><p class="rowcond">${esc(condWords(c).join(" · "))}</p>${body}</article>`;
-  }).join("");
-  return (tomorrow ? `<p class="note">Today's fishing is done, so this is tomorrow.</p>` : "") + pull + cards + `<p class="note">"Tie on" marks a bait that wasn't in the water during the part before. Tap a part's name for the reasons and the Caught one buttons.</p>`;
+  return `<details class="card pull"${ui.pullOpen ? " open" : ""}><summary>${need.size} baits cover this whole day. See which.</summary>${byBox.map(([b, ls]) => `<div class="pullrow"><span class="tag ${b.id}">${esc(b.name)}</span><div class="pullset">${ls.map((l) => `<button type="button" class="pullbait" data-lure="${l.id}">${art(l)}<span>${esc(l.n)}</span></button>`).join("")}</div></div>`).join("")}</details>`;
 }
 function renderFirstRun() {
   const el = $("firstRun"); el.hidden = P.setup; if (P.setup) return;
@@ -573,6 +582,7 @@ function renderFirstRun() {
     <div><p class="lbl">How you fish most</p><div class="chips">${set("how")}</div></div>
     <div><button class="btn" type="button" id="frDone">Done</button></div>`;
 }
+$("blocks").addEventListener("toggle", (e) => { if (e.target.classList && e.target.classList.contains("pull")) ui.pullOpen = e.target.open; }, true);
 $("firstRun").addEventListener("click", (e) => {
   const lk = e.target.closest("[data-frlake]"); if (lk) { ui.fr[+lk.dataset.frlake] = !ui.fr[+lk.dataset.frlake]; renderFirstRun(); return; }
   const ch = e.target.closest("[data-fr]"); if (ch) { P[ch.dataset.fr] = ch.dataset.v; savePrefs(); renderToday(); return; }
@@ -606,8 +616,8 @@ function renderToday() {
   if (eye) {
     $("eyePanel").innerHTML = Object.entries(EYESETS).map(([k, [label, o]]) => `<div><p class="lbl">${label}</p><div class="chips" role="group" aria-label="${label}" data-eye="${k}">${o.map(([v, t]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${P.eye[k] === v}">${t}</button>`).join("")}</div></div>`).join("");
     $("eyePanel").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; P.eye[b.parentElement.dataset.eye] = b.dataset.v; savePrefs(); renderToday(); };
-    ui.hero = ui.cond = eyeBlock(P.eye);
-    $("blocks").innerHTML = blockHtml(ui.hero, [], 0);
+    ui.cond = eyeBlock(P.eye); ui.blocks = [ui.cond];
+    $("blocks").innerHTML = partHtml(ui.cond, 0, { open: true, tags: [], off: 0, solo: true });
     return;
   }
   if (ui.day >= days.length) ui.day = 0;
@@ -615,21 +625,31 @@ function renderToday() {
   if (ui.day === 0 && !ui.dayPicked && !cur.sample && days.length > 1) { const t = blocksFromPack(cur.pack, days[0], cur.spot.lat, cur.spot.lon); if (t.length && t[t.length - 1].to <= now) ui.day = 1; }
   const off = cur.pack.off;
   $("dayChips").innerHTML = days.map((d, i) => `<button type="button" class="chip" data-v="${i}" aria-pressed="${i === ui.day}">${cur.sample ? SAMPLE_LABELS[i] : dayLabel(d, off, i)}</button>`).join("");
-  $("dayChips").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { ui.day = +b.dataset.v; ui.dayPicked = true; ui.block = null; renderToday(); } };
+  $("dayChips").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { ui.day = +b.dataset.v; ui.dayPicked = true; ui.opened = null; renderToday(); } };
   const bl = blocksFromPack(cur.pack, days[ui.day], cur.spot.lat, cur.spot.lon);
-  if (!bl.length) { ui.hero = null; $("blocks").innerHTML = '<p class="card note">The saved forecast doesn\'t cover this day.</p>'; return; }
+  ui.blocks = bl;
+  if (!bl.length) { $("blocks").innerHTML = '<p class="card note">The saved forecast doesn\'t cover this day.</p>'; return; }
   let bi = -1, bs = -99; bl.forEach((c, i) => { const a = activity(c); if (a > bs) { bs = a; bi = i; } });
   // Today opens on the part of the day it is now (or the next one). Other days open on their best window.
   const live = ui.day === 0 && !cur.sample, ni = live ? bl.findIndex((c) => now >= c.from && now < c.to) : -1, xi = live ? bl.findIndex((c) => c.from > now) : -1;
   if (ni >= 0) ui.cond = bl[ni];
   const tomorrow = ui.day === 1 && !ui.dayPicked && !cur.sample;
-  let fi = ui.block; if (fi == null || fi >= bl.length) fi = ni >= 0 ? ni : xi >= 0 ? xi : live ? bl.length - 1 : bi;
-  const tags = []; if (fi === ni) tags.push(["nowtag", "Now"]); else if (fi === xi) tags.push(["nowtag", "Next up"]); if (fi === bi) tags.push(["best", "Best window"]); if (tomorrow) tags.unshift(["nowtag", "Tomorrow"]);
-  ui.hero = bl[fi];
-  const span = `<div class="chips" id="spanChips" role="group" aria-label="How much of the day to show"><button type="button" class="chip" data-span="now" aria-pressed="${P.span !== "all"}">${ni >= 0 ? "Right now" : "One part"}</button><button type="button" class="chip" data-span="all" aria-pressed="${P.span === "all"}">Whole day</button></div>`;
-  if (P.span === "all") { $("blocks").innerHTML = span + dayHtml(bl, bi, ni, off, tomorrow); return; }
-  const rows = bl.map((c, i) => (i === fi ? "" : rowHtml(c, i, i === bi, off, live && c.to <= now))).join("");
-  $("blocks").innerHTML = span + blockHtml(bl[fi], tags, off) + (rows ? `<div class="card rest"><h3>${ui.day === 0 ? "Rest of today" : "Rest of the day"}</h3>${rows}</div>` : "");
+  // What's open: whatever was tapped open or shut since this day came up. Before any tap, the part it is now (or the next one, or
+  // another day's best window), or every part if "Open all" was the last choice.
+  const fi = ni >= 0 ? ni : xi >= 0 ? xi : live ? bl.length - 1 : bi;
+  if (!ui.opened) ui.opened = new Set(P.span === "all" ? bl.map((_, i) => i) : [fi]);
+  const sps = species(), top2 = bl.map((c) => (c.storm ? null : Object.fromEntries(sps.map((sp) => [sp, new Set(pickList(c, sp, 2).map((p) => p.l.id))]))));
+  // Parts of today that are already over go to the bottom, so the part it is now stays on the first screen.
+  const isPast = (c) => live && c.to <= now, one = (c, i) => {
+    const tags = []; if (i === ni) tags.push(["nowtag", "Now"]); else if (i === xi) tags.push(["nowtag", "Next up"]); if (i === bi) tags.push(["best", "Best window"]);
+    return partHtml(c, i, { open: ui.opened.has(i), tags, off, past: isPast(c), was: i > 0 ? top2[i - 1] : null });
+  };
+  const gone = bl.map((c, i) => (isPast(c) ? one(c, i) : "")).join("");
+  const parts = bl.map((c, i) => (isPast(c) ? "" : one(c, i))).join("") + (gone ? `<p class="sub" style="margin-top:4px">Earlier today</p>${gone}` : "");
+  const all = ui.opened.size >= bl.length, none = ui.opened.size === 0;
+  const bar = bl.length > 1 ? `<div class="chips" id="spanChips" role="group" aria-label="Open or close every part of the day"><button type="button" class="chip" data-span="all" aria-pressed="${all}">Open all</button><button type="button" class="chip" data-span="none" aria-pressed="${none}">Close all</button></div>` : "";
+  $("blocks").innerHTML = (tomorrow ? `<p class="note">Today's fishing is done, so this is tomorrow.</p>` : "") + bar + pullHtml(bl) + parts
+    + (bl.length > 1 ? `<p class="note">Tap a part of the day to open or close it. "Tie on" marks a bait that wasn't in the water during the part before.</p>` : "");
 }
 
 /* ---------- catches ---------- */
@@ -723,9 +743,15 @@ addEventListener("hashchange", () => { showTab(location.hash.slice(1)); if (ui.j
 document.addEventListener("click", (e) => {
   const d = e.target.closest("[data-lid]"); if (d) { P.lids[d.dataset.lid] = !P.lids[d.dataset.lid]; savePrefs(); renderBoxes(); return; }
   const g = e.target.closest("[data-goto]"); if (g) { gotoLure(g.dataset.goto); return; }
-  const c = e.target.closest("[data-caught]"); if (c) { caught(c.dataset.caught, c.dataset.sp, ui.hero); return; }
-  const sp = e.target.closest("[data-span]"); if (sp) { P.span = sp.dataset.span; savePrefs(); renderToday(); return; }
-  const r = e.target.closest("[data-block]"); if (r) { ui.block = +r.dataset.block; if (P.span === "all") { P.span = "now"; savePrefs(); } renderToday(); const h = $("hero"); if (h) h.scrollIntoView({ block: "start" }); return; }
+  const c = e.target.closest("[data-caught]"); if (c) { caught(c.dataset.caught, c.dataset.sp, ui.blocks[+c.dataset.ci] || null); return; }
+  const sp = e.target.closest("[data-span]");
+  if (sp) { const allOpen = sp.dataset.span === "all"; ui.opened = new Set(allOpen ? ui.blocks.map((_, k) => k) : []); P.span = allOpen ? "all" : "now"; savePrefs(); renderToday(); return; }
+  const pt = e.target.closest("[data-part]");
+  if (pt) {   // open or close one part, and keep its header where the thumb is
+    const k = +pt.dataset.part, top = pt.getBoundingClientRect().top; if (!ui.opened) ui.opened = new Set();
+    if (ui.opened.has(k)) ui.opened.delete(k); else ui.opened.add(k);
+    renderToday(); const again = document.querySelector(`[data-part="${k}"]`); if (again) scrollBy(0, again.getBoundingClientRect().top - top); return;
+  }
   const b = e.target.closest("[data-lure]"); if (b) openSheet(b.dataset.lure);
   if (e.target === $("scrim")) closeSheet();
 });
@@ -737,7 +763,7 @@ $("wxUpdate").addEventListener("click", () => refresh(false));
 /* ---------- lakes ---------- */
 function selectSpot(s) {
   P.spot = s; const w = P.lakeWater[keyOf(s)]; if (w === "clear" || w === "stained") P.water = w;
-  ui.day = 0; ui.block = null; savePrefs(); renderToday(); paintSaved();
+  ui.day = 0; ui.dayPicked = false; ui.opened = null; savePrefs(); renderToday(); paintSaved();
 }
 /** Adds a lake (or picks it if it's already saved), then fetches its forecast. */
 function setSpot(found) {
