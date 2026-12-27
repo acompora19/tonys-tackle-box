@@ -1,6 +1,6 @@
 // Checks for tackle-core.js and the files the offline copy needs. Run with: node tests/core.test.mjs
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
+import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
 import { packForecast, HOUR } from "../weather-core.js";
 import { HOT, PH } from "../photos.js";
 import { ART, artPieces, lureSvg } from "../lure-art.js";
@@ -81,6 +81,21 @@ ok(PREP_GROUPS.every(([g]) => PREP.some((p) => p.g === g)), "every trip list gro
   const pr = cleanPrep({ done: { "buy-line": true, nope: true, "buy-rod": "yes", m7: true }, mine: [{ id: "m7", t: "  bug   spray " }, { id: "x", t: "bad id" }, { id: "m8", t: "" }] });
   ok(Object.keys(pr.done).join() === "buy-line,m7" && pr.mine.length === 1 && pr.mine[0].t === "bug spray", "trip list ticks and own items are cleaned");
   ok(cleanPrep(null).mine.length === 0 && cleanPrep("x").mine.length === 0, "an empty trip list is fine");
+}
+
+// pasted map pins, distances, and the nearest saved lake
+{
+  const yes = [["48.44, -84.21", 48.44, -84.21], ["48.4417° N, 84.2083° W", 48.4417, -84.2083], ["48.4417 N 84.2083 W", 48.4417, -84.2083], ["33.9° S, 151.2° E", -33.9, 151.2],
+    ["https://maps.apple.com/?ll=48.006,-84.733&q=Dropped%20Pin", 48.006, -84.733], ["https://maps.apple.com/place?coordinate=48.006%2C-84.733&name=Dropped%20Pin", 48.006, -84.733],
+    ["https://www.google.com/maps/@48.3434,-85.0469,12z", 48.3434, -85.0469], ["https://www.google.com/maps/place/48.3434,-85.0469", 48.3434, -85.0469], ["https://maps.google.com/?q=48.1,-84.6", 48.1, -84.6]];
+  for (const [t, lat, lon] of yes) { const r = parsePlace(t); ok(r && Math.abs(r.lat - lat) < 1e-9 && Math.abs(r.lon - lon) < 1e-9, "reads a pasted place: " + t); }
+  for (const t of ["https://maps.app.goo.gl/abc123", "Wawa", "95, 200", "0,0", "", null, "Knife Lake 2"]) ok(parsePlace(t) === null, "turns down what isn't a place: " + t);
+  const wawa = LAKES[0], oba = LAKES[1];
+  ok(Math.abs(milesBetween(wawa, oba) - 27.4) < 0.5 && milesBetween(wawa, wawa) === 0, "miles between two lakes");
+  const n = nearestSpot(LAKES, { lat: 48.36, lon: -85.02 });
+  ok(n.spot === oba && n.miles < 3 && nearestSpot([], wawa) === null, "the nearest saved lake to where you stand");
+  const pk = packForecast(mockForecast());
+  ok(coversTo(pk) === pk.start + (pk.n - 1) * HOUR, "how far ahead a saved forecast reaches");
 }
 
 // the offline copy

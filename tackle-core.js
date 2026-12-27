@@ -467,6 +467,35 @@ export const LAKES = [
   { name: "Wabatongushi Lake", near: "", lat: 48.44, lon: -84.21, tz: "America/Toronto" },
 ];
 
+/** Miles between two points on the map. */
+export function milesBetween(a, b) {
+  const R = 3958.8, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+/** The saved lake closest to where the phone is: {spot, miles}, or null with no lakes saved. */
+export function nearestSpot(spots, here) {
+  let best = null;
+  for (const s of spots || []) { const m = milesBetween(here, s); if (!best || m < best.miles) best = { spot: s, miles: m }; }
+  return best;
+}
+/**
+ * A place pasted from a maps app: "48.44, -84.21", "48.4417° N, 84.2083° W", or a map link that carries the numbers
+ * (ll=, coordinate=, q=, center=, or @lat,lon). Returns {lat, lon} or null. A link with no numbers in it can't be read.
+ */
+export function parsePlace(text) {
+  const t = String(text || "").trim().slice(0, 600); if (!t) return null;
+  const ok = (lat, lon) => (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat === 0 && lon === 0) ? { lat, lon } : null);
+  const N = "(-?\\d{1,3}(?:\\.\\d+)?)";
+  let m = new RegExp("^" + N + "\\s*°?\\s*([NS])?[\\s,;]+" + N + "\\s*°?\\s*([EW])?$", "i").exec(t);
+  if (m) { let lat = parseFloat(m[1]), lon = parseFloat(m[3]); if (m[2] && m[2].toUpperCase() === "S") lat = -Math.abs(lat); if (m[4] && m[4].toUpperCase() === "W") lon = -Math.abs(lon); return ok(lat, lon); }
+  let u = t; try { u = decodeURIComponent(t); } catch {}
+  m = new RegExp("(?:[?&](?:ll|sll|coordinate|q|query|center|daddr|destination)=|@|/place/|loc:)\\s*" + N + "\\s*,\\s*" + N, "i").exec(u);
+  return m ? ok(parseFloat(m[1]), parseFloat(m[2])) : null;
+}
+/** The last local day a saved forecast covers, as a time in that day. */
+export const coversTo = (pack) => pack.start + (pack.n - 1) * HOUR;
+
 /* ---------- before the trip ---------- */
 // g: fix (gear that needs work, from the lure notes), buy, pack, phone. lure: the lure the job is about, if any.
 export const PREP_GROUPS = [["fix", "Fix before you go"], ["buy", "Still to buy"], ["pack", "Pack"], ["know", "Know before you go"], ["phone", "On the phone"]];
@@ -489,7 +518,7 @@ export const PREP = [
   { id: "know-rules", g: "know", t: "Read the Ontario fishing rules for your zone, including the bait and hook rules." },
   { id: "know-leaders", g: "know", t: "The 36-inch steel leaders show no pound rating. Test one by hand, or keep them off the biggest baits.", lure: "leaders" },
   { id: "phone-home", g: "phone", t: "Add this app to the Home Screen and open it from there once with signal." },
-  { id: "phone-forecast", g: "phone", t: "Tap Update forecast in town before you lose signal. It saves every lake." },
+  { id: "phone-forecast", g: "phone", t: "In town, before you lose signal, tap Save everything now at the top of this list." },
   { id: "phone-airplane", g: "phone", t: "Turn on airplane mode and open the app once, to prove it works with no signal." },
 ];
 /** What's ticked off and any items added by hand, as read back from the phone. */
