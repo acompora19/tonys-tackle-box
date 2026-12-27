@@ -56,7 +56,7 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 
 1. `npm test` (700 checks: the lure list, photos, picking rules, and that every file is in the offline list).
 2. `python3 tests/browser/offline.py` (drives the page in headless Chrome with the weather service faked: first open, forecast, boxes, airplane mode, Liar's Ruler sharing).
-3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v3` → `ttb-v4`). Phones only pick up a release when it changes.
+3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v4` → `ttb-v5`). Phones only pick up a release when it changes.
 4. Push to `main`.
 
 ## Not checked yet

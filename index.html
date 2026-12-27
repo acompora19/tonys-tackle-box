@@ -355,7 +355,7 @@ import { HOT, PH } from "./photos.js";
 import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v3";
+const VERSION = "ttb-v4";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);
@@ -550,17 +550,20 @@ function renderToday() {
     return;
   }
   if (ui.day >= days.length) ui.day = 0;
+  // Opened after the evening bite is over: show tomorrow, since that's what there is left to plan. Tapping a day overrides this.
+  if (ui.day === 0 && !ui.dayPicked && !cur.sample && days.length > 1) { const t = blocksFromPack(cur.pack, days[0], cur.spot.lat, cur.spot.lon); if (t.length && t[t.length - 1].to <= now) ui.day = 1; }
   const off = cur.pack.off;
   $("dayChips").innerHTML = days.map((d, i) => `<button type="button" class="chip" data-v="${i}" aria-pressed="${i === ui.day}">${cur.sample ? SAMPLE_LABELS[i] : dayLabel(d, off, i)}</button>`).join("");
-  $("dayChips").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { ui.day = +b.dataset.v; ui.block = null; renderToday(); } };
+  $("dayChips").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { ui.day = +b.dataset.v; ui.dayPicked = true; ui.block = null; renderToday(); } };
   const bl = blocksFromPack(cur.pack, days[ui.day], cur.spot.lat, cur.spot.lon);
   if (!bl.length) { ui.hero = null; $("blocks").innerHTML = '<p class="card note">The saved forecast doesn\'t cover this day.</p>'; return; }
   let bi = -1, bs = -99; bl.forEach((c, i) => { const a = activity(c); if (a > bs) { bs = a; bi = i; } });
   // Today opens on the part of the day it is now (or the next one). Other days open on their best window.
   const live = ui.day === 0 && !cur.sample, ni = live ? bl.findIndex((c) => now >= c.from && now < c.to) : -1, xi = live ? bl.findIndex((c) => c.from > now) : -1;
   if (ni >= 0) ui.cond = bl[ni];
+  const tomorrow = ui.day === 1 && !ui.dayPicked && !cur.sample;
   let fi = ui.block; if (fi == null || fi >= bl.length) fi = ni >= 0 ? ni : xi >= 0 ? xi : live ? bl.length - 1 : bi;
-  const tags = []; if (fi === ni) tags.push(["nowtag", "Now"]); else if (fi === xi) tags.push(["nowtag", "Next up"]); if (fi === bi) tags.push(["best", "Best window"]);
+  const tags = []; if (fi === ni) tags.push(["nowtag", "Now"]); else if (fi === xi) tags.push(["nowtag", "Next up"]); if (fi === bi) tags.push(["best", "Best window"]); if (tomorrow) tags.unshift(["nowtag", "Tomorrow"]);
   ui.hero = bl[fi];
   const rows = bl.map((c, i) => (i === fi ? "" : rowHtml(c, i, i === bi, off, live && c.to <= now))).join("");
   $("blocks").innerHTML = blockHtml(bl[fi], tags, off) + (rows ? `<div class="card rest"><h3>${ui.day === 0 ? "Rest of today" : "Rest of the day"}</h3>${rows}</div>` : "");
