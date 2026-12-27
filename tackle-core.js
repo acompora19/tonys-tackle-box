@@ -1,7 +1,7 @@
 // tackle-core.js: the lure list and the picking rules behind Tony's Tackle Box.
 // Pure functions only: no page, no network. Checked by `node tests/core.test.mjs`.
 // The picks follow common pike and walleye rules of thumb. They are a starting point, not a promise.
-import { HOUR, DAY, sunTimes, isStorm } from "./weather-core.js";
+import { HOUR, DAY, sunTimes, isStorm, boatLevel } from "./weather-core.js";
 
 /* ---------- the tackle ---------- */
 // One entry per lure or group of lures, in the box it lives in.
@@ -291,7 +291,12 @@ export function blocksFromPack(pack, dayStart, lat, lon) {
     const last = idx[idx.length - 1], back = last - 6;
     const d6 = back >= 0 && pack.pres[last] != null && pack.pres[back] != null ? pack.pres[last] - pack.pres[back] : null;
     const sky = skyClass(cloud, pop, storm);
-    out.push({ name, from, to, edge, storm, temp: temp == null ? null : Math.round(temp), windMph: Math.round(windMph), cloud: Math.round(cloud), pop: Math.round(pop),
+    // Strongest gust, the average direction the wind comes from, and the worst small-boat call (0 easy to 3 stay in) of any hour in it.
+    const gust = Math.round(Math.max(0, ...idx.map((i) => pack.gust[i] ?? 0)));
+    let sx = 0, sy = 0, nd = 0; for (const i of idx) if (pack.dir[i] != null) { const r = (pack.dir[i] * Math.PI) / 180; sx += Math.sin(r); sy += Math.cos(r); nd++; }
+    const dir = nd ? Math.round(((Math.atan2(sx, sy) * 180) / Math.PI + 360) % 360) % 360 : null;
+    const boat = Math.max(0, ...idx.map((i) => boatLevel({ wind: pack.wind[i], gust: pack.gust[i], code: pack.code[i] })));
+    out.push({ name, from, to, edge, storm, gust, dir, boat, temp: temp == null ? null : Math.round(temp), windMph: Math.round(windMph), cloud: Math.round(cloud), pop: Math.round(pop),
       sky, wind: windClass(windMph), trend: trendOf(d6), light: lightOf(sky, edge) });
   }
   return out;

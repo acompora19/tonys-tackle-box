@@ -143,6 +143,24 @@ async def main():
         await pg.click('#spanChips [data-span="none"]'); await pg.click("#blocks .part .parthead >> nth=0")
         await pg.reload(); await pg.wait_for_timeout(700)
         ok(await pg.locator("#blocks .part.open").count() == 1, "after Close all, it comes up with just the current part open")
+        # 2h. notes for each lake
+        await pg.click('#lakeChips [data-lake="47.99,-84.77"]')
+        await pg.click('#lakeNotes [data-note="edit"]'); await pg.fill("#noteIn", "Launch by the bridge.\nWeed bed on the east side."); await pg.click('#lakeNotes [data-note="save"]')
+        ok("Weed bed on the east side" in await pg.inner_text("#lakeNotes") and await pg.evaluate('JSON.parse(localStorage.getItem("ttb.prefs")).lakeNotes["47.99,-84.77"].includes("Launch by the bridge")'), "notes are saved for the lake")
+        await pg.click('#lakeChips [data-lake="48.34,-85.05"]')
+        ok("Weed bed" not in await pg.inner_text("#lakeNotes") and "Add notes for Obatanga Park" in await pg.inner_text("#lakeNotes"), "another lake has its own, empty notes")
+        await pg.click('#lakeChips [data-lake="47.99,-84.77"]'); await pg.reload(); await pg.wait_for_timeout(700)
+        ok("Launch by the bridge" in await pg.inner_text("#lakeNotes"), "and they are there again when you come back to that lake")
+        # 2i. the weather tab, from the same saved forecast
+        await pg.click('.nav a[data-tab="weather"]'); await pg.wait_for_timeout(300)
+        ok(await pg.locator(".nav a").count() == 5 and "Wawa area" in await pg.inner_text("#wxName") and "Forecast saved" in await pg.inner_text("#wxAge"), "Weather is its own tab for the lake that is picked")
+        ok(await pg.locator("#wxBody .nowwx h3").count() == 1 and await pg.inner_text("#wxBody .nowwx h3") in ("Easy water", "Choppy", "Rough for a small boat", "Stay off the lake"), "it leads with the small-boat call for right now")
+        ok(await pg.locator("#wxHours .hr").count() == 13 and await pg.locator("#wxBody .dayrow").count() == 7, "then the next 12 hours and seven days")
+        ok("sunrise" in (await pg.inner_text("#wxBody")).lower() and "Moon:" in await pg.inner_text("#wxBody") and await pg.locator("#wxBody svg.baro").count() == 1, "with light, moon and the barometer")
+        before = len(calls); await pg.click('#wxLakes [data-wxlake="48.44,-84.21"]')
+        ok("Wabatongushi" in await pg.inner_text("#wxName") and len(calls) == before, "switching lakes there uses the saved forecast")
+        if SHOTS: await pg.screenshot(path=f"{SHOTS}/2i-weather.png", full_page=True)
+        await pg.click('.nav a[data-tab="today"]'); await pg.click('#lakeChips [data-lake="47.99,-84.77"]')
         # 3. boxes: drawings first, real photos one tap away
         await pg.click('.nav a[data-tab="boxes"]')
         ok(await pg.locator(".slots.drawn .slot svg.art").count() == 54 and await pg.locator("#trays img").count() == 0, "boxes open as clean drawings, one per lure, no photos")
@@ -195,7 +213,7 @@ async def main():
             if "Saved on this phone" in await pg.inner_text("#offlineState"): break
             await pg.wait_for_timeout(1000)
         ok("Saved on this phone" in await pg.inner_text("#offlineState"), "every file is saved on the phone")
-        ok(await pg.evaluate('caches.keys()') == ["ttb-v6"], "one cache, named for this app")
+        ok(await pg.evaluate('caches.keys()') == ["ttb-v7"], "one cache, named for this app")
         if SHOTS: await pg.screenshot(path=f"{SHOTS}/4-cheats.png", full_page=True)
         # 5. server gone and browser offline: still opens, photos and forecast still there
         await pg.evaluate('caches.open("lr-v13").then(c=>c.put("x", new Response("keep")))')

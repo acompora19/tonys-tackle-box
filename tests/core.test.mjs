@@ -118,6 +118,13 @@ ok(days.length === 7 && days[0] === localMidnight(now, pack.off), "seven days fr
 const bl = blocksFromPack(pack, days[0], 47.99, -84.77);
 ok(bl.length === 5 && bl.map((b) => b.name).join() === "Dawn,Morning,Midday,Afternoon,Evening", "five blocks in order");
 ok(bl[0].edge && bl[4].edge && !bl[2].edge && bl[0].light === "low", "dawn and evening are low light");
+ok(bl.every((b) => Number.isFinite(b.gust) && b.gust >= b.windMph - 1 && (b.dir === null || (b.dir >= 0 && b.dir < 360)) && [0, 1, 2, 3].includes(b.boat)), "blocks carry gusts, wind direction and the small-boat call");
+{
+  const spin = packForecast(mockForecast()); const i0 = Math.floor((bl[2].from - spin.start) / HOUR);
+  for (let k = i0; k < i0 + 4; k++) { spin.dir[k] = k % 2 ? 350 : 10; spin.wind[k] = 22; spin.gust[k] = 31; }
+  const b2 = blocksFromPack(spin, days[0], 47.99, -84.77)[2];
+  ok((b2.dir <= 2 || b2.dir >= 358) && b2.boat === 3 && b2.gust === 31, "wind from just either side of north averages to north, and a gale is a stay-in call");
+}
 ok(bl.every((b) => b.to > b.from && Number.isFinite(b.windMph) && ["calm", "light", "breezy", "strong"].includes(b.wind)), "blocks have wind and times");
 ok(bl[0].from - days[0] > 3 * HOUR && bl[0].from - days[0] < 6 * HOUR, "dawn is near sunrise at 48 north in June");
 const stormDay = days.find((d) => new Date(d + pack.off * 1000 + 12 * HOUR).toISOString().slice(0, 10) === "2026-06-25");
