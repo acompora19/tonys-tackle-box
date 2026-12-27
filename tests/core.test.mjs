@@ -3,6 +3,7 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { BOXES, LURES, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, planLine, cleanTally, samplePack, localMidnight, trendOf } from "../tackle-core.js";
 import { packForecast, HOUR } from "../weather-core.js";
 import { HOT, PH } from "../photos.js";
+import { ART, artPieces, lureSvg } from "../lure-art.js";
 import { mockForecast } from "./mock-weather.mjs";
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL " + m); } };
@@ -26,6 +27,29 @@ for (const b of BOXES) if (b.lid) ok(has("boxes/" + b.id + "-lid.jpg"), "lid pho
 for (const [k, list] of Object.entries(HOT)) for (const [id, x0, y0, x1, y1] of list) { ok(!!lureById(id), k + " target " + id + " is a real lure"); ok(x1 > x0 && y1 > y0 && x0 >= 0 && y0 >= 0 && x1 <= 100 && y1 <= 100, k + " target " + id + " is inside the photo"); }
 for (const id of PH) { ok(has("thumbs/" + id + ".jpg"), "close-up for " + id); ok(ids.has(id), "close-up " + id + " is a real lure"); }
 for (const l of LURES) ok(PH.has(l.id), l.id + " has a close-up");
+
+// the drawings
+for (const id of Object.keys(ART)) ok(ids.has(id), "drawing " + id + " is a real lure");
+for (const l of LURES) {
+  const svg = lureSvg(l);
+  ok(svg.startsWith("<svg") && svg.endsWith("</svg>") && svg.length > 300, l.id + " has a drawing");
+  ok(!/undefined|NaN|null|Infinity/.test(svg), l.id + " drawing has no broken numbers");
+  ok(!/<script|href=|url\(|<image|<foreignObject/i.test(svg), l.id + " drawing is plain shapes");
+  ok(artPieces(l).length >= 1 && artPieces(l).length <= 2, l.id + " is one or two pieces");
+  ok((svg.match(/<g /g) || []).length >= (svg.match(/<\/g>/g) || []).length - 0 && (svg.match(/<g /g) || []).length === (svg.match(/<\/g>/g) || []).length, l.id + " drawing groups are closed");
+}
+ok(lureSvg({ id: "new-one", t: "crank", c: ["#f00", "#00f"], sz: 2 }).includes("#f00"), "a lure with no entry is drawn from its type and colors");
+ok(lureSvg({ id: "odd", t: "mystery", c: ["#f00", "#00f"] }).startsWith("<svg"), "an unknown type still draws");
+
+// short winter days: no block of a few minutes, nothing overlaps
+{
+  const dec = packForecast(mockForecast({ start: "2026-12-16T00:00", days: 26, stormDay: "none" }), { lat: 50.1, lon: -91.92, tz: "America/Winnipeg" }, Date.UTC(2026, 11, 26, 18));
+  const d0 = dayStarts(dec, Date.UTC(2026, 11, 26, 18), 7)[0], wb = blocksFromPack(dec, d0, 50.1, -91.92);
+  ok(wb.length >= 3 && wb.length <= 5, "a December day far north still has blocks (" + wb.length + ")");
+  ok(wb.every((b) => b.to - b.from >= HOUR), "no December block is shorter than an hour");
+  ok(wb.every((b, i) => !i || b.from >= wb[i - 1].to), "December blocks don't overlap");
+  ok(wb[0].name === "Dawn" && wb[wb.length - 1].name === "Evening", "December still starts at dawn and ends in the evening");
+}
 
 // the offline copy
 const sw = readFileSync(new URL("sw.js", root), "utf8"), page = readFileSync(new URL("index.html", root), "utf8");

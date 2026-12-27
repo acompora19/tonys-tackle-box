@@ -273,6 +273,12 @@ export function blocksFromPack(pack, dayStart, lat, lon) {
     ["Afternoon", at(15), sun.set - 2 * HOUR, false],
     ["Evening", sun.set - 2 * HOUR, sun.set + 0.5 * HOUR, true],
   ];
+  // Far north in winter the day is short enough to squeeze Morning or Afternoon down to minutes. A block under an hour is
+  // folded into the dawn or evening block beside it, and nothing may overlap.
+  if (defs[1][2] - defs[1][1] < HOUR) { defs[0][2] = Math.max(defs[0][2], Math.min(defs[1][2], defs[4][1])); defs[1][2] = defs[1][1]; }
+  if (defs[3][2] - defs[3][1] < HOUR) { defs[4][1] = Math.max(defs[0][2], Math.min(defs[4][1], defs[3][1])); defs[3][2] = defs[3][1]; }
+  defs[2][1] = Math.max(defs[2][1], defs[0][2]); defs[2][2] = Math.min(defs[2][2], defs[4][1]);
+  if (defs[2][2] - defs[2][1] < HOUR && defs[2][2] > defs[2][1]) { defs[0][2] = defs[2][2]; defs[2][2] = defs[2][1]; }
   const out = [];
   for (const [name, from, to, edge] of defs) {
     if (to <= from) continue;

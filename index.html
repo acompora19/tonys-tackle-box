@@ -119,7 +119,9 @@ details.loc summary{cursor:pointer;font-weight:600}
 .plan{font-size:15px}
 .sub{font-family:var(--font-label);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-top:4px}
 .picks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.pick{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center;width:100%;text-align:left;background:var(--canvas);border:1px solid var(--rule);border-radius:4px;padding:8px 10px}
+.art-tile{display:flex;align-items:center;background:var(--sunk);border-radius:4px;color:var(--ink);overflow:hidden}
+.art{display:block;width:100%;height:auto}
+.pick{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;width:100%;text-align:left;background:var(--canvas);border:1px solid var(--rule);border-radius:4px;padding:8px 10px}
 .pick img.ph{width:72px;height:54px;object-fit:cover;border-radius:3px;display:block}
 .pick .sw{width:72px;height:54px}
 .pick b{display:block;font-size:16px;line-height:1.25;font-weight:600}
@@ -162,7 +164,7 @@ details.loc summary{cursor:pointer;font-weight:600}
 .tray-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 14px;color:#fff}
 :root[data-theme="dark"] .tray-head{color:#12110D}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tray-head{color:#12110D}}
-.tray-head h2{font-size:24px}
+.tray-head h2{font-size:24px;white-space:nowrap}
 .tray-head span{font-family:var(--font-label);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;text-align:right}
 .tray.p1 .tray-head{background:var(--p1)}.tray.p2 .tray-head{background:var(--p2)}.tray.w1 .tray-head{background:var(--w1)}.tray.w2 .tray-head{background:var(--w2)}.tray.big .tray-head{background:var(--big)}.tray.bag .tray-head{background:var(--bag)}.tray.soft .tray-head{background:var(--soft)}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--rule)}
@@ -170,6 +172,11 @@ details.loc summary{cursor:pointer;font-weight:600}
 .slot img.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;display:block}
 .slot .sw{width:100%;height:auto;aspect-ratio:4/3}
 .slot b{font-size:15px;line-height:1.25;font-weight:600}
+.slots.drawn{gap:6px;padding:8px;background:var(--paper)}
+.slots.drawn .slot{background:var(--sunk);border:1px solid var(--rule);border-radius:6px;padding:6px 8px 9px;gap:4px}
+.slots.drawn .art-tile{background:transparent}
+.viewbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.viewbar .note{flex:1;min-width:180px}
 .boxphoto{position:relative;line-height:0;background:#2a0d0b}
 .boxphoto>img{width:100%;height:auto;display:block}
 .boxphoto+.boxphoto{border-top:3px solid var(--paper)}
@@ -185,6 +192,7 @@ details.loc summary{cursor:pointer;font-weight:600}
 </style>
 <section class="view" id="view-boxes" hidden>
   <div class="search"><input id="q" type="search" placeholder="Search lures, colors, or words like weeds" aria-label="Search lures" autocomplete="off"></div>
+  <div class="viewbar"><div class="chips" role="group" aria-label="How the boxes are shown" id="viewChips"><button type="button" class="chip" data-v="drawn">Drawn</button><button type="button" class="chip" data-v="photo">Photos</button></div><p class="note" id="viewNote"></p></div>
   <div id="trays" class="view"></div>
 </section>
 
@@ -282,7 +290,14 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <style>
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--paper);color:var(--ink);width:100%;max-width:620px;max-height:88%;overflow:auto;border-radius:10px 10px 0 0;border-top:3px double var(--ink);padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
-.sheet-head{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.sheet-head{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
+.looks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.looks.solo{grid-template-columns:1fr}
+.looks figure{margin:0;display:flex;flex-direction:column;gap:4px}
+.looks .art-tile{flex:1;min-height:96px}
+.looks.solo .art-tile{max-width:340px}
+.looks img.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;display:block}
+.looks figcaption{font-family:var(--font-label);font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
 .sheet-head img.ph{width:104px;height:78px;object-fit:cover;border-radius:4px;display:block}
 .sheet-head .sw{width:104px;height:78px}
 .sheet-head h2{font-size:23px;line-height:1.12}
@@ -304,9 +319,10 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, planLine, cleanTally, samplePack, SAMPLE_LABELS } from "./tackle-core.js";
 import { HOUR, MIN, forecastUrl, geocodeUrl, packForecast, validPack, spotKey, cleanSpot, placeToSpot, parseLatLon } from "./weather-core.js";
 import { HOT, PH } from "./photos.js";
+import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v1";
+const VERSION = "ttb-v2";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);
@@ -318,9 +334,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ---------- saved on this phone (keys start with ttb. so the other apps at this address are left alone) ---------- */
-const DEFAULTS = { target: "both", how: "troll", water: "clear", cover: "edge", mode: "forecast", eye: { sky: "mixed", wind: "light", trend: "steady", time: "day" }, lids: {}, spot: null };
+const DEFAULTS = { target: "both", how: "troll", water: "clear", cover: "edge", mode: "forecast", view: "drawn", eye: { sky: "mixed", wind: "light", trend: "steady", time: "day" }, lids: {}, spot: null };
 const P = { ...DEFAULTS, ...store.get("ttb.prefs", {}) };
-P.eye = { ...DEFAULTS.eye, ...(P.eye || {}) }; P.lids = P.lids && typeof P.lids === "object" ? P.lids : {}; P.spot = cleanSpot(P.spot);
+P.eye = { ...DEFAULTS.eye, ...(P.eye || {}) }; if (P.view !== "photo") P.view = "drawn"; P.lids = P.lids && typeof P.lids === "object" ? P.lids : {}; P.spot = cleanSpot(P.spot);
 let tally = cleanTally(store.get("ttb.tally", {}));
 const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [] };
 const savePrefs = () => store.set("ttb.prefs", P);
@@ -396,13 +412,15 @@ function chips(el, key) {
 const boxOf = (l) => BOXES.find((b) => b.id === l.box);
 const tagFor = (l) => { const b = boxOf(l); return `<span class="tag ${b.id}">${esc(b.name)}</span>`; };
 const fishN = (l) => { const n = tally[l.id] || 0; return n ? `<span class="fishn">${n} fish</span>` : ""; };
-const pic = (l) => (PH.has(l.id) ? `<img class="ph" src="thumbs/${l.id}.jpg" alt="" loading="lazy">` : `<span class="sw" style="background:linear-gradient(135deg,${l.c[0]} 50%,${l.c[1]} 50%)"></span>`);
+const art = (l) => `<span class="art-tile">${lureSvg(l)}</span>`;
+const photo = (l) => (PH.has(l.id) ? `<img class="ph" src="thumbs/${l.id}.jpg" alt="" loading="lazy">` : "");
+const pic = (l) => (P.view === "photo" && PH.has(l.id) ? photo(l) : art(l));
 const opts = () => ({ how: P.how, water: P.water, cover: P.cover, tally });
 function clock(t, off) { const d = new Date(t + off * 1000), h = d.getUTCHours(), m = d.getUTCMinutes(); return ((h + 11) % 12) + 1 + (m ? ":" + String(m).padStart(2, "0") : "") + (h >= 12 ? " pm" : " am"); }
 function dayLabel(t, off, i) { const d = new Date(t + off * 1000 + 12 * HOUR); return (i === 0 ? "Today, " : "") + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
 function pickHtml(p) {
   const l = p.l;
-  return `<li><button type="button" class="pick" data-lure="${l.id}">${pic(l)}<span><b>${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span><span class="meta">${tagFor(l)}${fishN(l)}</span></span></button></li>`;
+  return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span><span class="meta">${tagFor(l)}${fishN(l)}</span></span></button></li>`;
 }
 function blockHtml(c, best, off, now) {
   const cond = [SKY[c.sky], c.eye ? WIND[c.wind] : WIND[c.wind] + " " + c.windMph + " mph", TREND[c.trend]];
@@ -416,7 +434,7 @@ function blockHtml(c, best, off, now) {
     if (c.storm) break;
   }
   const isNow = !c.eye && now >= c.from && now < c.to;
-  return `<article class="card block"><div class="block-head"><h3>${c.name}${isNow ? '<span class="nowtag">Now</span>' : ""}${best ? '<span class="best">Best window</span>' : ""}</h3>${c.eye ? "" : `<span class="time">${clock(c.from, off)} to ${clock(c.to, off)}</span>`}</div><div class="cond">${cond.map((x) => `<span>${x}</span>`).join("")}</div>${body}</article>`;
+  return `<article class="card block"><div class="block-head"><h3>${c.name}${isNow ? ' <span class="nowtag">Now</span>' : ""}${best ? ' <span class="best">Best window</span>' : ""}</h3>${c.eye ? "" : `<span class="time">${clock(c.from, off)} to ${clock(c.to, off)}</span>`}</div><div class="cond">${cond.map((x) => `<span>${x}</span>`).join("")}</div>${body}</article>`;
 }
 function renderToday() {
   for (const k of ["mode", "target", "how", "water", "cover"]) chips($(k + "Chips"), k);
@@ -462,11 +480,13 @@ function photoHtml(b) {
   return `<div class="boxbar"><p class="note">Tap a lure in the photo.</p>${b.lid ? `<button type="button" class="shut" data-lid="${b.id}">Close the box</button>` : ""}</div>${pics}`;
 }
 function renderBoxes() {
-  const q = ui.q.trim();
+  const q = ui.q.trim(), drawn = P.view !== "photo";
+  document.querySelectorAll("#viewChips .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === P.view)));
+  $("viewNote").textContent = drawn ? "A clean drawing of every lure, laid out by box. Tap one for what it does." : "Your real boxes. Open a lid and tap a lure in the photo.";
   $("trays").innerHTML = BOXES.map((b) => {
     const ls = LURES.filter((l) => l.box === b.id && matches(l, q));
     if (q && !ls.length) return "";
-    return `<section class="tray ${b.id}"><div class="tray-head"><h2>${esc(b.name)}</h2><span>${esc(b.sub)}</span></div>${q ? "" : photoHtml(b)}<div class="slots">${ls.map((l) => `<button type="button" class="slot" data-lure="${l.id}">${pic(l)}<b>${esc(l.n)}</b>${fishN(l)}</button>`).join("")}</div></section>`;
+    return `<section class="tray ${b.id}"><div class="tray-head"><h2>${esc(b.name)}</h2><span>${esc(b.sub)}</span></div>${q || drawn ? "" : photoHtml(b)}<div class="slots${drawn ? " drawn" : ""}">${ls.map((l) => `<button type="button" class="slot" data-lure="${l.id}">${pic(l)}<b>${esc(l.n)}</b>${fishN(l)}</button>`).join("")}</div></section>`;
   }).join("") || '<p class="empty card">No lures match that search.</p>';
 }
 
@@ -479,7 +499,8 @@ function openSheet(id) {
     const m = []; if (l.m.includes("t")) m.push("Troll"); if (l.m.includes("c")) m.push("Cast"); if (l.m.includes("j")) m.push("Jig"); facts.push(m.join(", "));
     if (l.wl) facts.push("Weedless");
   }
-  $("sheet").innerHTML = `<div class="sheet-head">${pic(l)}<div><h2 id="sheetTitle">${esc(l.n)}</h2><div style="margin-top:6px">${tagFor(l)}</div></div><button type="button" class="x" id="sheetClose">Close</button></div>
+  $("sheet").innerHTML = `<div class="sheet-head"><div><h2 id="sheetTitle">${esc(l.n)}</h2><div style="margin-top:6px">${tagFor(l)}</div></div><button type="button" class="x" id="sheetClose">Close</button></div>
+   <div class="looks${PH.has(l.id) ? "" : " solo"}"><figure>${art(l)}<figcaption>Drawing</figcaption></figure>${PH.has(l.id) ? `<figure>${photo(l)}<figcaption>Yours, in the box</figcaption></figure>` : ""}</div>
    <div class="facts">${facts.map((f) => `<span>${f}</span>`).join("")}</div>
    <div><h3>What it does</h3><p>${esc(l.does)}</p></div>
    <div><h3>When to throw it</h3><p>${esc(l.when)}</p></div>
@@ -510,6 +531,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 $("q").addEventListener("input", (e) => { ui.q = e.target.value; renderBoxes(); });
+$("viewChips").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; P.view = b.dataset.v; savePrefs(); renderBoxes(); });
 $("wxUpdate").addEventListener("click", () => refresh(false));
 
 /* ---------- fishing spot ---------- */

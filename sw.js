@@ -1,9 +1,9 @@
 // Tony's Tackle Box service worker: keeps the whole app and every photo on the phone so it opens with no signal.
 // Everything is served from the saved copy first, so a new release only shows up when VERSION changes. Bump it on every release
 // (and the matching VERSION in index.html). Every new file, photos included, must be added to SHELL (tests/core.test.mjs checks).
-const VERSION = "ttb-v1";
+const VERSION = "ttb-v2";
 const SHELL = [
-  "./", "index.html", "tackle-core.js", "weather-core.js", "photos.js", "manifest.json", "icon-64.png", "icon-180.png", "icon-512.png",
+  "./", "index.html", "tackle-core.js", "weather-core.js", "photos.js", "lure-art.js", "manifest.json", "icon-64.png", "icon-180.png", "icon-512.png",
   "fonts/courier-prime-latin-400-normal.woff2", "fonts/courier-prime-latin-700-normal.woff2", "fonts/im-fell-english-latin-400-italic.woff2",
   "fonts/im-fell-english-latin-400-normal.woff2", "fonts/work-sans-latin-400-normal.woff2", "fonts/work-sans-latin-600-normal.woff2",
   "boxes/bagleaders.jpg", "boxes/bagrigs.jpg", "boxes/bagswivels.jpg", "boxes/biga.jpg", "boxes/bigb.jpg", "boxes/p1-lid.jpg", "boxes/p1.jpg",

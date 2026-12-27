@@ -37,12 +37,14 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 | `tackle-core.js` | The lure list and the picking rules. Pure logic, tested. |
 | `weather-core.js` | Weather and sun math, copied unchanged from Liar's Ruler |
 | `photos.js` | Where each lure sits in each box photo, and which lures have a close-up |
+| `lure-art.js` | A clean drawing of every lure, made from its type and colors. The Boxes tab opens on these; the real photos are one tap away under Photos |
 | `boxes/`, `thumbs/` | Box photos and lure close-ups, cut from Tony's own photos |
 | `sw.js`, `manifest.json`, `icon-*.png`, `fonts/` | Offline copy, Home Screen install, bundled fonts |
 
 ## Changing the tackle
 
 - **Add or edit a lure**: one entry in `LURES` in `tackle-core.js`. The comment above the list explains the tags.
+- **How a lure is drawn**: its entry in `ART` in `lure-art.js` (pattern, blade, hair and so on). A lure with no entry is drawn from its type and its two colors, so a new lure always gets a picture.
 - **New box photo**: save it in `boxes/`, add its tap targets to `HOT` in `photos.js` (percent of the photo: left, top, right, bottom), and add the file to `SHELL` in `sw.js`.
 - **New close-up**: save `thumbs/<lure id>.jpg` (320 by 240), add the id to `PH` in `photos.js` and the file to `SHELL`.
 
@@ -50,7 +52,7 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 
 1. `npm test` (700 checks: the lure list, photos, picking rules, and that every file is in the offline list).
 2. `python3 tests/browser/offline.py` (drives the page in headless Chrome with the weather service faked: first open, forecast, boxes, airplane mode, Liar's Ruler sharing).
-3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v1` → `ttb-v2`). Phones only pick up a release when it changes.
+3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v2` → `ttb-v3`). Phones only pick up a release when it changes.
 4. Push to `main`.
 
 ## Not checked yet
