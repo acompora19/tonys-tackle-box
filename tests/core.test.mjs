@@ -1,0 +1,82 @@
+// Checks for tackle-core.js and the files the offline copy needs. Run with: node tests/core.test.mjs
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { BOXES, LURES, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, planLine, cleanTally, samplePack, localMidnight, trendOf } from "../tackle-core.js";
+import { packForecast, HOUR } from "../weather-core.js";
+import { HOT, PH } from "../photos.js";
+import { mockForecast } from "./mock-weather.mjs";
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL " + m); } };
+const root = new URL("../", import.meta.url);
+const has = (p) => existsSync(new URL(p, root));
+
+// the tackle list
+const ids = new Set(LURES.map((l) => l.id)), boxIds = new Set(BOXES.map((b) => b.id));
+ok(ids.size === LURES.length, "every lure id is used once");
+for (const l of LURES) {
+  ok(boxIds.has(l.box), l.id + " is in a real box");
+  ok(l.n && l.does && l.when && l.how, l.id + " has all its text");
+  ok(Array.isArray(l.c) && l.c.length === 2, l.id + " has two colors");
+  if (!l.tool) ok(/^[pw]+$/.test(l.sp) && /^[tcj]+$/.test(l.m) && ["bright", "natural", "flash", "dark", "white", "any"].includes(l.col) && l.sz >= 1 && l.sz <= 4 && ["top", "shallow", "mid", "deep", "any"].includes(l.d), l.id + " has valid tags");
+}
+for (const b of BOXES) ok(LURES.some((l) => l.box === b.id), b.id + " box isn't empty");
+
+// photos
+for (const b of BOXES) for (const k of b.photos || []) { ok(has("boxes/" + k + ".jpg"), "photo for " + k); ok(Array.isArray(HOT[k]) && HOT[k].length > 0, "tap targets for " + k); }
+for (const b of BOXES) if (b.lid) ok(has("boxes/" + b.id + "-lid.jpg"), "lid photo for " + b.id);
+for (const [k, list] of Object.entries(HOT)) for (const [id, x0, y0, x1, y1] of list) { ok(!!lureById(id), k + " target " + id + " is a real lure"); ok(x1 > x0 && y1 > y0 && x0 >= 0 && y0 >= 0 && x1 <= 100 && y1 <= 100, k + " target " + id + " is inside the photo"); }
+for (const id of PH) { ok(has("thumbs/" + id + ".jpg"), "close-up for " + id); ok(ids.has(id), "close-up " + id + " is a real lure"); }
+for (const l of LURES) ok(PH.has(l.id), l.id + " has a close-up");
+
+// the offline copy
+const sw = readFileSync(new URL("sw.js", root), "utf8"), page = readFileSync(new URL("index.html", root), "utf8");
+const shell = [...sw.slice(sw.indexOf("const SHELL"), sw.indexOf("];")).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+const ver = /const VERSION = "(ttb-v\d+)"/;
+ok(ver.test(sw) && ver.test(page) && sw.match(ver)[1] === page.match(ver)[1], "sw.js and index.html have the same version");
+for (const f of shell) if (f !== "./") ok(has(f), "saved file exists: " + f);
+for (const dir of ["boxes", "thumbs"]) for (const f of readdirSync(new URL(dir + "/", root))) ok(shell.includes(dir + "/" + f), dir + "/" + f + " is saved for offline");
+for (const f of ["index.html", "tackle-core.js", "weather-core.js", "photos.js", "manifest.json", "icon-180.png", "icon-512.png"]) ok(shell.includes(f), f + " is saved for offline");
+for (const m of page.matchAll(/url\("(fonts\/[^"]+)"\)/g)) ok(shell.includes(m[1]), m[1] + " is saved for offline");
+ok(!/https?:\/\/(fonts\.googleapis|cdnjs|cdn\.jsdelivr|unpkg)/.test(page), "no outside scripts or fonts");
+ok(/k\.startsWith\("ttb-"\)/.test(sw), "only this app's old copies are cleared");
+ok(!/localStorage\.setItem\("lr\./.test(page) && !/store\.set\("lr\./.test(page), "never writes Liar's Ruler's storage");
+
+// forecast blocks
+const pack = packForecast(mockForecast()), now = Date.parse("2026-06-24T16:00:00Z");
+const days = dayStarts(pack, now, 7);
+ok(days.length === 7 && days[0] === localMidnight(now, pack.off), "seven days from today");
+const bl = blocksFromPack(pack, days[0], 47.99, -84.77);
+ok(bl.length === 5 && bl.map((b) => b.name).join() === "Dawn,Morning,Midday,Afternoon,Evening", "five blocks in order");
+ok(bl[0].edge && bl[4].edge && !bl[2].edge && bl[0].light === "low", "dawn and evening are low light");
+ok(bl.every((b) => b.to > b.from && Number.isFinite(b.windMph) && ["calm", "light", "breezy", "strong"].includes(b.wind)), "blocks have wind and times");
+ok(bl[0].from - days[0] > 3 * HOUR && bl[0].from - days[0] < 6 * HOUR, "dawn is near sunrise at 48 north in June");
+const stormDay = days.find((d) => new Date(d + pack.off * 1000 + 12 * HOUR).toISOString().slice(0, 10) === "2026-06-25");
+const sb = blocksFromPack(pack, stormDay, 47.99, -84.77).find((b) => b.name === "Afternoon");
+ok(sb && sb.storm && planLine(sb, "p", {}).includes("Stay off"), "a thunderstorm block says stay off the water");
+ok(dayStarts(pack, pack.start + pack.n * HOUR + 3 * 24 * HOUR).length === 0, "a run-out forecast covers no days");
+ok(trendOf(-0.1) === "falling" && trendOf(0.1) === "rising" && trendOf(0.01) === "steady" && trendOf(null) === "steady", "pressure trend words");
+
+// picking
+const sample = samplePack(now), sd = dayStarts(sample, now, 3);
+ok(sd.length === 3, "three sample days");
+const [steady, storm, after] = sd.map((d) => blocksFromPack(sample, d, 47.99, -84.77));
+ok(storm[2].trend === "falling" && after[2].trend === "rising" && steady[2].trend === "steady", "sample days have their trends");
+const o = { how: "troll", water: "clear", cover: "edge", tally: {} };
+const names = (c, sp, extra = {}) => picks(c, sp, 4, { ...o, ...extra }).map((p) => p.l.id);
+ok(picks(steady[2], "p", 4, o).every((p) => ["flash", "natural", "white"].includes(p.l.col)), "bright clear water picks flash, natural or white for pike");
+ok(names(steady[2], "w").slice(0, 2).every((id) => lureById(id).d === "deep"), "bright midday walleye picks run deep");
+ok(names(steady[0], "w").some((id) => lureById(id).d === "shallow"), "dawn walleye picks include a shallow bait");
+ok(picks(storm[3], "p", 4, { ...o, water: "stained" }).some((p) => p.l.sz >= 3 && p.l.col === "bright"), "before a front in stained water picks a big bright bait");
+ok(picks(after[2], "w", 3, o).some((p) => p.l.slow), "after a front picks something slow");
+ok(names(eyeBlock({ time: "day", sky: "overcast", wind: "light", trend: "steady" }), "p", { how: "cast", cover: "weeds" }).some((id) => lureById(id).wl), "casting in weeds picks a weedless bait");
+ok(new Set(picks(steady[2], "p", 4, o).map((p) => p.l.t)).size === 4, "one pick per lure type");
+ok(picks(steady[2], "p", 4, { ...o, how: "jig" }).every((p) => p.l.m.includes("j")) && planLine(steady[2], "p", { how: "jig" }).includes("troll or cast"), "pike jigging only offers jig baits and says so");
+ok(score(lureById("snapweights"), steady[2], "w", o) === null && score(lureById("flicker"), steady[2], "p", o) === null, "tools and wrong-species lures are left out");
+const base = score(lureById("rw-spoon"), steady[2], "p", o).s, more = score(lureById("rw-spoon"), steady[2], "p", { ...o, tally: { "rw-spoon": 3 } });
+ok(more.s > base && more.why[0].includes("3 fish"), "a lure that has caught fish moves up");
+ok(score(lureById("topwater"), eyeBlock({ time: "dawn", sky: "sunny", wind: "calm", trend: "steady" }), "p", { ...o, how: "cast" }).s > score(lureById("topwater"), eyeBlock({ time: "dawn", sky: "sunny", wind: "breezy", trend: "steady" }), "p", { ...o, how: "cast" }).s, "topwater wants calm water");
+ok(activity(storm[0]) > activity(after[2]) && activity({ ...steady[2], storm: true }) < activity(steady[2]), "best-window ranking");
+const t = cleanTally({ "rw-spoon": 2, nope: 5, "ft-spoon": -1, jigs: 1.5 });
+ok(t["rw-spoon"] === 2 && Object.keys(t).length === 1, "fish counts are cleaned");
+
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

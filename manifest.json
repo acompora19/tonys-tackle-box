@@ -1,0 +1,23 @@
+{
+  "name": "Tony's Tackle Box",
+  "short_name": "Tackle Box",
+  "description": "Every lure in Tony's boxes, what it does, and what to throw in today's weather. Works with no signal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E9E1C8",
+  "theme_color": "#A51E22",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

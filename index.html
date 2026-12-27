@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tony's Tackle Box</title>
+<meta name="claude:search" content="A phone-first virtual tackle box for a northern pike and walleye trip. Each real box appears as a top-down photo that opens from its lid, and tapping a lure in the photo explains what it does and when to throw it. A day plan recommends lures from a saved weather forecast or from conditions you set by eye. Includes a trolling cheat sheet and a fish tally per lure. Also called a lure guide or fishing lure picker.">
+<meta name="description" content="Every lure in Tony's boxes, what it does, and what to throw in today's weather. Works with no signal.">
+<meta name="theme-color" content="#A51E22">
+<link rel="manifest" href="manifest.json">
+<script>try{var t=JSON.parse(localStorage.getItem("ttb.theme")||"null");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tackle Box">
+<style>
+/* Layout: the almanac family's paper and ink in one narrow column for a phone in a boat. Tray red is the one accent.
+   Box colors (blue, purple, orange, teal) match the labels used when the boxes were sorted. Fonts ship with the app so it looks the same with no signal. */
+@font-face{font-family:"IM Fell English";src:url("fonts/im-fell-english-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"IM Fell English";src:url("fonts/im-fell-english-latin-400-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Work Sans";src:url("fonts/work-sans-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Work Sans";src:url("fonts/work-sans-latin-600-normal.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("fonts/courier-prime-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("fonts/courier-prime-latin-700-normal.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+:root{
+  --canvas:#E9E1C8; --paper:#F5EFDD; --sunk:#E4DBBF; --ink:#191813; --muted:#565243; --rule:#B8AD8A;
+  --accent:#A51E22; --on-accent:#FFF8EC; --ok:#2C6636; --warn:#8A5A00;
+  --p1:#2B5DA8; --p2:#6A45B0; --w1:#A85400; --w2:#0B7366; --big:#A51E22; --bag:#565243; --soft:#3B7426;
+  --font-display:"IM Fell English","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --font-body:"Work Sans","Segoe UI",system-ui,sans-serif;
+  --font-label:"Courier Prime","Courier New",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --canvas:#12110D; --paper:#1D1B15; --sunk:#16140F; --ink:#F1EAD4; --muted:#A8A18B; --rule:#454133;
+  --accent:#E8695E; --on-accent:#1D0B09; --ok:#8FC98F; --warn:#E0B050;
+  --p1:#7FAEF5; --p2:#B49AF2; --w1:#F0A04A; --w2:#58D0BE; --big:#E8695E; --bag:#A8A18B; --soft:#9BD67A}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --canvas:#12110D; --paper:#1D1B15; --sunk:#16140F; --ink:#F1EAD4; --muted:#A8A18B; --rule:#454133;
+  --accent:#E8695E; --on-accent:#1D0B09; --ok:#8FC98F; --warn:#E0B050;
+  --p1:#7FAEF5; --p2:#B49AF2; --w1:#F0A04A; --w2:#58D0BE; --big:#E8695E; --bag:#A8A18B; --soft:#9BD67A}
+*{box-sizing:border-box}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--paper);z-index:150}
+h1,h2,h3{font-family:var(--font-display);font-weight:400;margin:0;text-wrap:balance}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.mast{background:var(--paper);border-bottom:3px double var(--ink);padding-top:env(safe-area-inset-top,0px)}
+.mast-in{max-width:620px;margin:0 auto;padding:12px 16px 10px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.mast h1{font-size:30px;line-height:1.05}
+.mast .label{display:block;margin-top:3px}
+.label,.lbl{font-family:var(--font-label);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.lbl{margin:0 0 6px;font-weight:700}
+.mast a{font-family:var(--font-label);font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;border:1px solid var(--ink);border-radius:4px;padding:6px 8px;text-decoration:none}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:100;display:flex;background:var(--paper);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav a{flex:1;text-align:center;padding:14px 4px 13px;font-family:var(--font-label);font-weight:700;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--muted);border-top:4px solid transparent;margin-top:-2px}
+.nav a[aria-current="page"]{color:var(--ink);border-top-color:var(--accent)}
+main{max-width:620px;margin:0 auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.view{display:flex;flex-direction:column;gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--rule);background:var(--paper);border-radius:999px;padding:7px 13px;font-size:15px;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.card{background:var(--paper);border:1px solid var(--rule);border-top:3px double var(--ink);border-radius:4px;padding:14px}
+.note{font-size:14px;color:var(--muted)}
+.btn{border:0;background:var(--accent);color:var(--on-accent);border-radius:4px;padding:10px 14px;font-weight:600;min-height:44px}
+.btn[disabled]{opacity:.6}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.tag{display:inline-block;font-family:var(--font-label);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:3px;color:#fff;white-space:nowrap}
+:root[data-theme="dark"] .tag{color:#12110D}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag{color:#12110D}}
+.tag.p1{background:var(--p1)}.tag.p2{background:var(--p2)}.tag.w1{background:var(--w1)}.tag.w2{background:var(--w2)}.tag.big{background:var(--big)}.tag.bag{background:var(--bag)}.tag.soft{background:var(--soft)}
+.fishn{font-size:13px;color:var(--ok);font-weight:600}
+.sw{width:56px;height:42px;border-radius:4px;border:1px solid var(--rule)}
+</style>
+<header class="mast">
+  <div class="mast-in">
+    <div><h1>Tony's Tackle Box</h1><span class="label">Canada pike and walleye</span></div>
+    <a href="../liars-ruler/" id="lrLink">Measure a fish</a>
+  </div>
+</header>
+
+<main>
+
+<style>
+.wx{display:flex;flex-direction:column;gap:10px}
+.wx-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.wx-head h2{font-size:24px;line-height:1.1}
+.wx-status{font-size:14px;color:var(--muted);margin-top:4px}
+.wx-status.stale{color:var(--accent);font-weight:600}
+.badge{display:inline-block;background:var(--warn);color:#fff;border-radius:3px;padding:1px 7px;font-family:var(--font-label);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.days .chip{white-space:nowrap}
+.setup{display:grid;gap:12px}
+details.loc summary{cursor:pointer;font-weight:600}
+.loc-row{display:flex;gap:8px;margin-top:10px}
+.loc-row input{flex:1;min-width:0;border:1px solid var(--rule);background:var(--canvas);border-radius:4px;padding:9px 10px;min-height:44px}
+.loc-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.loc-list button{text-align:left;border:1px solid var(--rule);background:var(--canvas);border-radius:4px;padding:9px 10px;min-height:44px}
+.block{display:flex;flex-direction:column;gap:10px}
+.block-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.block-head h3{font-size:23px}
+.block-head .time{font-family:var(--font-label);font-size:.8rem;color:var(--muted);white-space:nowrap}
+.best,.nowtag{border-radius:3px;padding:1px 7px;font-family:var(--font-label);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-left:6px;vertical-align:middle}
+.best{background:var(--ok);color:var(--paper)}
+.nowtag{border:1px solid var(--ink)}
+.cond{display:flex;flex-wrap:wrap;gap:6px}
+.cond span{background:var(--sunk);border-radius:3px;padding:3px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.plan{font-size:15px}
+.sub{font-family:var(--font-label);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-top:4px}
+.picks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pick{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center;width:100%;text-align:left;background:var(--canvas);border:1px solid var(--rule);border-radius:4px;padding:8px 10px}
+.pick img.ph{width:72px;height:54px;object-fit:cover;border-radius:3px;display:block}
+.pick .sw{width:72px;height:54px}
+.pick b{display:block;font-size:16px;line-height:1.25;font-weight:600}
+.pick .why{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.pick .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
+</style>
+<section class="view" id="view-today">
+  <div class="card wx">
+    <div class="wx-head">
+      <div><h2>Lures for the day</h2><p class="wx-status" id="wxStatus"></p></div>
+      <button class="btn" id="wxUpdate" type="button">Update forecast</button>
+    </div>
+    <div class="chips" role="group" aria-label="Where the conditions come from" id="modeChips"></div>
+    <div class="days" id="dayChips" role="group" aria-label="Day"></div>
+    <div id="eyePanel" class="setup" hidden></div>
+    <details class="loc" id="locBox">
+      <summary id="locSum">Fishing spot</summary>
+      <div class="loc-row"><input id="place" type="search" placeholder="Town name, or 47.99, -84.77" aria-label="Town name or latitude and longitude" autocomplete="off"><button class="btn ghost" id="locFind" type="button">Find</button></div>
+      <div class="loc-row"><button class="btn ghost" id="locHere" type="button">Use where I am now</button></div>
+      <div class="loc-list" id="locList"></div>
+      <p class="note" id="locMsg" style="margin-top:8px"></p>
+    </details>
+  </div>
+
+  <div class="card setup">
+    <div><p class="lbl">Fishing for</p><div class="chips" id="targetChips" role="group" aria-label="Fishing for"></div></div>
+    <div><p class="lbl">How</p><div class="chips" id="howChips" role="group" aria-label="How you are fishing"></div></div>
+    <div><p class="lbl">Water</p><div class="chips" id="waterChips" role="group" aria-label="Water color"></div></div>
+    <div><p class="lbl">Where</p><div class="chips" id="coverChips" role="group" aria-label="Kind of spot"></div></div>
+  </div>
+
+  <div id="blocks" class="view"></div>
+  <p class="note">The picks follow common pike and walleye rules of thumb, matched to your own lures. They're a place to start. Count your fish on each lure and the ones that produce move up.</p>
+</section>
+
+<style>
+.search{display:flex;gap:8px}
+.search input{flex:1;min-width:0;border:1px solid var(--rule);background:var(--paper);border-radius:4px;padding:10px 12px;min-height:44px}
+.tray{border-radius:4px;overflow:hidden;border:1px solid var(--rule);background:var(--paper)}
+.tray-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 14px;color:#fff}
+:root[data-theme="dark"] .tray-head{color:#12110D}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tray-head{color:#12110D}}
+.tray-head h2{font-size:24px}
+.tray-head span{font-family:var(--font-label);font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;text-align:right}
+.tray.p1 .tray-head{background:var(--p1)}.tray.p2 .tray-head{background:var(--p2)}.tray.w1 .tray-head{background:var(--w1)}.tray.w2 .tray-head{background:var(--w2)}.tray.big .tray-head{background:var(--big)}.tray.bag .tray-head{background:var(--bag)}.tray.soft .tray-head{background:var(--soft)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--rule)}
+.slot{background:var(--paper);border:0;padding:10px 10px 12px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.slot img.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;display:block}
+.slot .sw{width:100%;height:auto;aspect-ratio:4/3}
+.slot b{font-size:15px;line-height:1.25;font-weight:600}
+.boxphoto{position:relative;line-height:0;background:#2a0d0b}
+.boxphoto>img{width:100%;height:auto;display:block}
+.boxphoto+.boxphoto{border-top:3px solid var(--paper)}
+.hs{position:absolute;border:2px solid rgba(255,255,255,.85);border-radius:8px;background:rgba(255,255,255,.06);box-shadow:0 0 0 1px rgba(0,0,0,.45);padding:0}
+.hs:active,.hs:focus-visible{background:rgba(255,255,255,.3)}
+.lid{display:block;position:relative;width:100%;border:0;padding:0;line-height:0;background:#2a0d0b}
+.lid img{width:100%;height:auto;display:block}
+.lid span,.shut{font:600 15px/1 var(--font-body);border-radius:999px;padding:10px 16px}
+.lid span{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.72);color:#fff}
+.boxbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--rule)}
+.shut{border:1px solid var(--rule);background:var(--canvas);color:var(--ink);white-space:nowrap}
+.empty{padding:14px;color:var(--muted);font-size:15px}
+</style>
+<section class="view" id="view-boxes" hidden>
+  <div class="search"><input id="q" type="search" placeholder="Search lures, colors, or words like weeds" aria-label="Search lures" autocomplete="off"></div>
+  <div id="trays" class="view"></div>
+</section>
+
+<style>
+.cheat h2{font-size:23px;margin-bottom:8px}
+.cheat ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--font-label);font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.foot{display:grid;gap:8px}
+.foot .row{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<section class="view" id="view-cheats" hidden>
+  <div class="card cheat">
+    <h2>Trolling speeds</h2>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Bait</th><th>Speed</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>Crawler harness, Quick Death rig</td><td class="num">0.8 to 1.5 mph</td><td>Slow enough that the blade just turns</td></tr>
+        <tr><td>Banana plug</td><td class="num">1 to 1.5 mph</td><td>Spins out if you go faster</td></tr>
+        <tr><td>Walleye cranks and small minnows</td><td class="num">1.5 to 2.5 mph</td><td>Slower after a cold front</td></tr>
+        <tr><td>Spoons and Aglia bucktails</td><td class="num">2 to 3 mph</td><td>Rod tip should pulse steadily</td></tr>
+        <tr><td>Long minnows, big spoon</td><td class="num">2.5 to 3.5 mph</td><td>Speed triggers pike</td></tr>
+        <tr><td>Musky Killer, Tandem, Magnum, Squeaky Pete</td><td class="num">3 to 4 mph</td><td>Big baits want to move</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card cheat">
+    <h2>Picking a color</h2>
+    <ul>
+      <li><b>Sun and clear water:</b> silver, natural perch, white.</li>
+      <li><b>Cloud, chop, or tea-colored water:</b> firetiger, chartreuse, orange, gold blades.</li>
+      <li><b>Dawn, dusk, heavy overcast:</b> black for a hard outline, or white.</li>
+      <li>If one color goes quiet for 30 minutes, change color before you change spots.</li>
+    </ul>
+  </div>
+  <div class="card cheat">
+    <h2>Reading the weather</h2>
+    <p class="note" style="margin-bottom:8px">Rules of thumb that anglers lean on. Fish don't always follow them.</p>
+    <ul>
+      <li><b>Storm coming, pressure falling:</b> fish feed. Go big, go loud, cover water.</li>
+      <li><b>Day after a front, blue sky, cold wind:</b> fish sulk. Go smaller, slower, and deeper. Harnesses and jigs.</li>
+      <li><b>Steady weather:</b> stick with what worked yesterday at the same time of day.</li>
+      <li><b>Wind:</b> fish the shore and points the wind blows into. Bait stacks up there.</li>
+      <li><b>Flat calm and bright:</b> the hardest hours. Fish deeper or wait for evening.</li>
+    </ul>
+  </div>
+  <div class="card cheat">
+    <h2>Snap weights</h2>
+    <ul>
+      <li>Let out 50 feet of line, clip the weight on, then let out 50 more.</li>
+      <li>Heavier weight or slower speed runs deeper. Add weight until you tick bottom now and then, then go one size lighter.</li>
+      <li>Unclip the weight when it reaches the rod tip as you fight a fish.</li>
+    </ul>
+  </div>
+  <div class="card cheat">
+    <h2>Leaders and knots</h2>
+    <ul>
+      <li>Wire or titanium leader on every pike rod, every cast.</li>
+      <li>Use the 36-inch steel leaders for trolling. Use the strongest snaps for the big baits.</li>
+      <li>Run your fingers down the leader after each fish. Replace it if it's kinked.</li>
+      <li>Retie the braid-to-leader knot each morning and after any big fish.</li>
+    </ul>
+  </div>
+  <div class="card cheat">
+    <h2>Before the trip</h2>
+    <ul>
+      <li>Clean the rust off the plain side of the orange spoon in Pike 1 and check its hook.</li>
+      <li>Find and replace the rusty hook in the spinnerbaits in Pike 2.</li>
+      <li>The 36-inch steel leaders have no pound rating on the bag. Test one by hand or buy rated ones for the big baits.</li>
+      <li>Read the Ontario fishing rules for your zone, including bait and hook rules.</li>
+      <li>Open this app from the Home Screen once with service at camp, and tap Update forecast, so the week is saved on the phone.</li>
+    </ul>
+  </div>
+
+  <div class="card foot">
+    <h2 style="font-size:23px">This app on your phone</h2>
+    <p id="offlineState" class="note"></p>
+    <p id="wxSaved" class="note"></p>
+    <div class="row"><button class="btn ghost" id="updateBtn" type="button">Check for a newer version</button><button class="btn ghost" id="themeBtn" type="button">Light or dark</button></div>
+    <p class="note" id="verLine"></p>
+  </div>
+</section>
+
+</main>
+
+<nav class="nav" aria-label="Sections">
+  <a href="#today" data-tab="today">Today</a>
+  <a href="#boxes" data-tab="boxes">Boxes</a>
+  <a href="#cheats" data-tab="cheats">Cheat sheet</a>
+</nav>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--paper);color:var(--ink);width:100%;max-width:620px;max-height:88%;overflow:auto;border-radius:10px 10px 0 0;border-top:3px double var(--ink);padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.sheet-head{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.sheet-head img.ph{width:104px;height:78px;object-fit:cover;border-radius:4px;display:block}
+.sheet-head .sw{width:104px;height:78px}
+.sheet-head h2{font-size:23px;line-height:1.12}
+.x{border:1px solid var(--ink);background:var(--canvas);border-radius:4px;min-width:44px;min-height:44px;font-size:15px}
+.sheet h3{font-family:var(--font-label);font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.sheet p{margin-top:2px}
+.facts{display:flex;flex-wrap:wrap;gap:6px}
+.facts span{background:var(--sunk);border-radius:3px;padding:3px 8px;font-size:13px}
+.tally{display:flex;align-items:center;gap:12px;background:var(--canvas);border:1px solid var(--rule);border-radius:4px;padding:10px 12px}
+.tally b{font-size:24px;font-variant-numeric:tabular-nums;min-width:2ch;text-align:center;font-weight:600}
+.tally span{flex:1;font-size:15px}
+.tally button{min-width:46px;min-height:46px;border-radius:4px;border:1px solid var(--ink);background:var(--paper);font-size:22px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:300;background:var(--ink);color:var(--paper);border-radius:4px;padding:10px 14px;font-size:15px;max-width:88%}
+</style>
+<div class="scrim" id="scrim" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module">
+import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, planLine, cleanTally, samplePack, SAMPLE_LABELS } from "./tackle-core.js";
+import { HOUR, MIN, forecastUrl, geocodeUrl, packForecast, validPack, spotKey, cleanSpot, placeToSpot, parseLatLon } from "./weather-core.js";
+import { HOT, PH } from "./photos.js";
+
+// Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
+const VERSION = "ttb-v1";
+// The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
+const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch { return f; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- saved on this phone (keys start with ttb. so the other apps at this address are left alone) ---------- */
+const DEFAULTS = { target: "both", how: "troll", water: "clear", cover: "edge", mode: "forecast", eye: { sky: "mixed", wind: "light", trend: "steady", time: "day" }, lids: {}, spot: null };
+const P = { ...DEFAULTS, ...store.get("ttb.prefs", {}) };
+P.eye = { ...DEFAULTS.eye, ...(P.eye || {}) }; P.lids = P.lids && typeof P.lids === "object" ? P.lids : {}; P.spot = cleanSpot(P.spot);
+let tally = cleanTally(store.get("ttb.tally", {}));
+const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [] };
+const savePrefs = () => store.set("ttb.prefs", P);
+// Liar's Ruler lives at the same address, so its saved spot and forecast can be read here. Nothing of its is ever changed.
+function rulerSpot() { const s = store.get("lr.settings", null); return s && typeof s === "object" ? cleanSpot(s.spot) : null; }
+const spot = () => P.spot || rulerSpot();
+function wxRead(k) { const c = store.get(k, null); return c && validPack(c.pack) && Number.isFinite(c.fetched) ? c : null; }
+/** The freshest saved forecast for a spot, whether this app or Liar's Ruler fetched it. */
+function wxLoad(s) {
+  if (!s) return null;
+  const key = spotKey(s), a = wxRead("ttb.wx." + key), b = wxRead("lr.wx." + key);
+  return a && b ? (a.fetched >= b.fetched ? a : b) : a || b;
+}
+function wxSave(s, pack, fetched) {
+  const key = "ttb.wx." + spotKey(s);
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("ttb.wx.") && k !== key) localStorage.removeItem(k); } } catch {}
+  return store.set(key, { pack, fetched });
+}
+// Liar's Ruler can offer these as a "which lure?" list on a measured fish.
+store.set("ttb.lures", LURES.filter((l) => !l.tool).map((l) => ({ id: l.id, n: l.n, box: l.box })));
+
+let toastT = 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+
+/* ---------- forecast ---------- */
+const SAMPLE = LIVE ? null : { pack: samplePack(Date.now()), fetched: Date.now(), sample: true };
+const SAMPLE_SPOT = { name: "Sample days", lat: 47.99, lon: -84.77 };
+function current() { const s = spot(), c = wxLoad(s); return c ? { ...c, spot: s } : SAMPLE ? { ...SAMPLE, spot: SAMPLE_SPOT } : null; }
+function ago(t) {
+  const m = Math.max(0, Math.round((Date.now() - t) / MIN));
+  return m < 2 ? "just now" : m < 90 ? m + " minutes ago" : m < 36 * 60 ? Math.round(m / 60) + " hours ago" : Math.round(m / 1440) + " days ago";
+}
+async function refresh(quiet) {
+  const s = spot();
+  if (!LIVE) { if (!quiet) toast("This preview can't reach the weather. The installed app can."); return false; }
+  if (!s) { if (!quiet) { $("locBox").open = true; toast("Pick a fishing spot first."); } return false; }
+  if (ui.busy) return false;
+  if (navigator.onLine === false) { if (!quiet) toast("No signal right now. The saved forecast is still here."); return false; }
+  ui.busy = true; const b = $("wxUpdate"); b.disabled = true; b.textContent = "Updating…";
+  let ok = false;
+  try {
+    let r = await fetch(forecastUrl(s));
+    if (r.status === 400) r = await fetch(forecastUrl(s, false));
+    if (!r.ok) throw new Error("weather " + r.status);
+    const pack = packForecast(await r.json());
+    if (!pack) throw new Error("not a forecast");
+    wxSave(s, pack, Date.now()); ok = true; ui.day = 0;
+    if (!quiet) toast("Forecast saved on this phone.");
+  } catch { if (!quiet) toast("Couldn't reach the weather. The saved forecast is still here."); }
+  ui.busy = false; b.disabled = false; b.textContent = "Update forecast";
+  renderToday(); paintSaved();
+  return ok;
+}
+
+/* ---------- today ---------- */
+const CHIPSETS = {
+  target: [["both", "Pike and walleye"], ["p", "Pike"], ["w", "Walleye"]],
+  how: [["troll", "Trolling"], ["cast", "Casting"], ["jig", "Jigging"], ["any", "Anything"]],
+  water: [["clear", "Clear"], ["stained", "Tea-colored or stained"]],
+  cover: [["edge", "Weed edges and points"], ["weeds", "In the weeds"], ["deep", "Deep rock and humps"]],
+  mode: [["forecast", "From the forecast"], ["eye", "Set by eye"]],
+};
+const EYESETS = {
+  time: ["Time", [["dawn", "Dawn"], ["day", "Daytime"], ["dusk", "Dusk"]]],
+  sky: ["Sky", [["sunny", "Sunny"], ["mixed", "Sun and cloud"], ["overcast", "Overcast"], ["rain", "Rain"]]],
+  wind: ["Wind", [["calm", "Calm"], ["light", "Light"], ["breezy", "Breezy"], ["strong", "Strong"]]],
+  trend: ["Weather", [["steady", "Steady"], ["falling", "Storm coming"], ["rising", "Just cleared"]]],
+};
+function chips(el, key) {
+  el.innerHTML = CHIPSETS[key].map(([v, t]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${v === P[key]}">${t}</button>`).join("");
+  el.onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; P[key] = b.dataset.v; savePrefs(); renderToday(); };
+}
+const boxOf = (l) => BOXES.find((b) => b.id === l.box);
+const tagFor = (l) => { const b = boxOf(l); return `<span class="tag ${b.id}">${esc(b.name)}</span>`; };
+const fishN = (l) => { const n = tally[l.id] || 0; return n ? `<span class="fishn">${n} fish</span>` : ""; };
+const pic = (l) => (PH.has(l.id) ? `<img class="ph" src="thumbs/${l.id}.jpg" alt="" loading="lazy">` : `<span class="sw" style="background:linear-gradient(135deg,${l.c[0]} 50%,${l.c[1]} 50%)"></span>`);
+const opts = () => ({ how: P.how, water: P.water, cover: P.cover, tally });
+function clock(t, off) { const d = new Date(t + off * 1000), h = d.getUTCHours(), m = d.getUTCMinutes(); return ((h + 11) % 12) + 1 + (m ? ":" + String(m).padStart(2, "0") : "") + (h >= 12 ? " pm" : " am"); }
+function dayLabel(t, off, i) { const d = new Date(t + off * 1000 + 12 * HOUR); return (i === 0 ? "Today, " : "") + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
+function pickHtml(p) {
+  const l = p.l;
+  return `<li><button type="button" class="pick" data-lure="${l.id}">${pic(l)}<span><b>${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span><span class="meta">${tagFor(l)}${fishN(l)}</span></span></button></li>`;
+}
+function blockHtml(c, best, off, now) {
+  const cond = [SKY[c.sky], c.eye ? WIND[c.wind] : WIND[c.wind] + " " + c.windMph + " mph", TREND[c.trend]];
+  if (c.temp != null) cond.push(c.temp + "°F");
+  const sps = P.target === "both" ? ["p", "w"] : [P.target];
+  let body = "";
+  for (const sp of sps) {
+    const name = sp === "p" ? "Pike" : "Walleye", ps = c.storm ? [] : picks(c, sp, sps.length > 1 ? 3 : 4, opts());
+    body += `<p class="sub">${name}</p><p class="plan">${planLine(c, sp, opts())}</p>`;
+    if (!c.storm) body += ps.length ? `<ul class="picks">${ps.map(pickHtml).join("")}</ul>` : `<p class="note">Nothing in your boxes fits ${name.toLowerCase()} with this method. Change "How" above.</p>`;
+    if (c.storm) break;
+  }
+  const isNow = !c.eye && now >= c.from && now < c.to;
+  return `<article class="card block"><div class="block-head"><h3>${c.name}${isNow ? '<span class="nowtag">Now</span>' : ""}${best ? '<span class="best">Best window</span>' : ""}</h3>${c.eye ? "" : `<span class="time">${clock(c.from, off)} to ${clock(c.to, off)}</span>`}</div><div class="cond">${cond.map((x) => `<span>${x}</span>`).join("")}</div>${body}</article>`;
+}
+function renderToday() {
+  for (const k of ["mode", "target", "how", "water", "cover"]) chips($(k + "Chips"), k);
+  const s = spot(), cur = current(), now = Date.now();
+  $("locSum").textContent = s ? "Fishing spot: " + s.name : "Fishing spot: none picked yet";
+  const days = cur ? dayStarts(cur.pack, now, cur.sample ? 3 : 7) : [];
+  const st = $("wxStatus"); st.className = "wx-status";
+  if (cur && cur.sample) st.innerHTML = '<span class="badge">Sample forecast</span> Three made-up days to show how the picks change. Not real weather.';
+  else if (cur && days.length) { const old = now - cur.fetched > 24 * HOUR; st.textContent = `Forecast for ${cur.spot.name}, saved ${ago(cur.fetched)}.` + (old ? " Lean on it less." : " Works with no signal."); if (old) st.classList.add("stale"); }
+  else if (cur) { st.textContent = "The saved forecast has run out. Update it when you have signal, or set the conditions by eye."; st.classList.add("stale"); }
+  else st.textContent = s ? "No forecast saved yet. Tap Update forecast when you have signal, or set the conditions by eye." : "Pick your fishing spot below, then tap Update forecast. With no signal, set the conditions by eye.";
+  const eye = P.mode === "eye" || !days.length;
+  $("eyePanel").hidden = !eye; $("dayChips").hidden = eye;
+  document.querySelectorAll("#modeChips .chip").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.v === "eye") === eye)));
+  if (eye) {
+    $("eyePanel").innerHTML = Object.entries(EYESETS).map(([k, [label, o]]) => `<div><p class="lbl">${label}</p><div class="chips" role="group" aria-label="${label}" data-eye="${k}">${o.map(([v, t]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${P.eye[k] === v}">${t}</button>`).join("")}</div></div>`).join("");
+    $("eyePanel").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; P.eye[b.parentElement.dataset.eye] = b.dataset.v; savePrefs(); renderToday(); };
+    $("blocks").innerHTML = blockHtml(eyeBlock(P.eye), false, 0, now);
+    return;
+  }
+  if (ui.day >= days.length) ui.day = 0;
+  const off = cur.pack.off;
+  $("dayChips").innerHTML = days.map((d, i) => `<button type="button" class="chip" data-v="${i}" aria-pressed="${i === ui.day}">${cur.sample ? SAMPLE_LABELS[i] : dayLabel(d, off, i)}</button>`).join("");
+  $("dayChips").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { ui.day = +b.dataset.v; renderToday(); } };
+  const bl = blocksFromPack(cur.pack, days[ui.day], cur.spot.lat, cur.spot.lon);
+  let bi = -1, bs = -99; bl.forEach((c, i) => { const a = activity(c); if (a > bs) { bs = a; bi = i; } });
+  $("blocks").innerHTML = bl.length ? bl.map((c, i) => blockHtml(c, i === bi, off, now)).join("") : '<p class="card note">The saved forecast doesn\'t cover this day.</p>';
+}
+
+/* ---------- boxes ---------- */
+function matches(l, q) {
+  if (!q) return true;
+  const hay = (l.n + " " + TYPE_NAME[l.t] + " " + l.does + " " + l.when + " " + l.how + " " + boxOf(l).name).toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+}
+function photoHtml(b) {
+  if (!b.photos) return "";
+  if (b.lid && !P.lids[b.id]) return `<button type="button" class="lid" data-lid="${b.id}"><img src="boxes/${b.id}-lid.jpg" alt="${esc(b.name)} box with the lid closed"><span>Open the box</span></button>`;
+  const pics = b.photos.map((k) => {
+    const hs = (HOT[k] || []).map(([id, x0, y0, x1, y1]) => { const l = lureById(id); return l ? `<button type="button" class="hs" data-lure="${id}" aria-label="${esc(l.n)}" style="left:${x0}%;top:${y0}%;width:${x1 - x0}%;height:${y1 - y0}%"></button>` : ""; }).join("");
+    return `<div class="boxphoto"><img src="boxes/${k}.jpg" alt="${esc(b.name)}, seen from above" loading="lazy">${hs}</div>`;
+  }).join("");
+  return `<div class="boxbar"><p class="note">Tap a lure in the photo.</p>${b.lid ? `<button type="button" class="shut" data-lid="${b.id}">Close the box</button>` : ""}</div>${pics}`;
+}
+function renderBoxes() {
+  const q = ui.q.trim();
+  $("trays").innerHTML = BOXES.map((b) => {
+    const ls = LURES.filter((l) => l.box === b.id && matches(l, q));
+    if (q && !ls.length) return "";
+    return `<section class="tray ${b.id}"><div class="tray-head"><h2>${esc(b.name)}</h2><span>${esc(b.sub)}</span></div>${q ? "" : photoHtml(b)}<div class="slots">${ls.map((l) => `<button type="button" class="slot" data-lure="${l.id}">${pic(l)}<b>${esc(l.n)}</b>${fishN(l)}</button>`).join("")}</div></section>`;
+  }).join("") || '<p class="empty card">No lures match that search.</p>';
+}
+
+/* ---------- one lure ---------- */
+function openSheet(id) {
+  const l = lureById(id); if (!l) return;
+  const facts = [TYPE_NAME[l.t]];
+  if (!l.tool) {
+    facts.push(l.sp === "pw" ? "Pike and walleye" : l.sp === "p" ? "Pike" : "Walleye", DEPTH_NAME[l.d]);
+    const m = []; if (l.m.includes("t")) m.push("Troll"); if (l.m.includes("c")) m.push("Cast"); if (l.m.includes("j")) m.push("Jig"); facts.push(m.join(", "));
+    if (l.wl) facts.push("Weedless");
+  }
+  $("sheet").innerHTML = `<div class="sheet-head">${pic(l)}<div><h2 id="sheetTitle">${esc(l.n)}</h2><div style="margin-top:6px">${tagFor(l)}</div></div><button type="button" class="x" id="sheetClose">Close</button></div>
+   <div class="facts">${facts.map((f) => `<span>${f}</span>`).join("")}</div>
+   <div><h3>What it does</h3><p>${esc(l.does)}</p></div>
+   <div><h3>When to throw it</h3><p>${esc(l.when)}</p></div>
+   <div><h3>How to fish it</h3><p>${esc(l.how)}</p></div>
+   ${l.tool ? "" : `<div class="tally"><span>Fish caught on this lure</span><button type="button" id="tMinus" aria-label="One fewer fish">&minus;</button><b id="tN">${tally[l.id] || 0}</b><button type="button" id="tPlus" aria-label="One more fish">+</button></div><p class="note">The count is saved on this phone only. Lures that catch fish move up in the picks.</p>`}`;
+  $("scrim").hidden = false; ui.open = id; document.body.style.overflow = "hidden";
+  $("sheetClose").onclick = closeSheet; $("sheetClose").focus();
+  if (!l.tool) {
+    const bump = (d) => { const n = Math.max(0, (tally[l.id] || 0) + d); if (n) tally[l.id] = n; else delete tally[l.id]; store.set("ttb.tally", tally); $("tN").textContent = n; renderToday(); renderBoxes(); };
+    $("tMinus").onclick = () => bump(-1); $("tPlus").onclick = () => bump(1);
+  }
+}
+function closeSheet() { $("scrim").hidden = true; ui.open = null; document.body.style.overflow = ""; }
+
+/* ---------- tabs ---------- */
+const TABS = ["today", "boxes", "cheats"];
+function showTab(t) {
+  if (!TABS.includes(t)) t = "today"; ui.tab = t;
+  for (const v of TABS) $("view-" + v).hidden = v !== t;
+  document.querySelectorAll(".nav a").forEach((a) => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (t === "cheats") { paintOffline(); paintSaved(); }
+}
+addEventListener("hashchange", () => { showTab(location.hash.slice(1)); scrollTo(0, 0); });
+document.addEventListener("click", (e) => {
+  const d = e.target.closest("[data-lid]"); if (d) { P.lids[d.dataset.lid] = !P.lids[d.dataset.lid]; savePrefs(); renderBoxes(); return; }
+  const b = e.target.closest("[data-lure]"); if (b) openSheet(b.dataset.lure);
+  if (e.target === $("scrim")) closeSheet();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+$("q").addEventListener("input", (e) => { ui.q = e.target.value; renderBoxes(); });
+$("wxUpdate").addEventListener("click", () => refresh(false));
+
+/* ---------- fishing spot ---------- */
+function setSpot(s) { P.spot = s; savePrefs(); ui.found = []; $("locList").innerHTML = ""; $("place").value = ""; $("locMsg").textContent = "Spot set to " + s.name + "."; $("locBox").open = false; renderToday(); refresh(false); }
+async function findPlace() {
+  const text = $("place").value.trim(); if (!text) return;
+  const typed = parseLatLon(text); if (typed) { setSpot(typed); return; }
+  if (!LIVE) { $("locMsg").textContent = "This preview can't search places. Type a latitude and longitude, like 47.99, -84.77."; return; }
+  $("locMsg").textContent = "Searching…";
+  try {
+    const r = await fetch(geocodeUrl(text)); if (!r.ok) throw new Error("search");
+    const j = await r.json(); ui.found = (Array.isArray(j.results) ? j.results : []).map(placeToSpot).filter(Boolean);
+    $("locList").innerHTML = ui.found.map((s, i) => `<button type="button" data-i="${i}">${esc(s.name)}</button>`).join("");
+    $("locMsg").textContent = ui.found.length ? "Pick the right one." : "No town by that name. The search only knows town names, so try the nearest town, or type a latitude and longitude.";
+  } catch { $("locMsg").textContent = "Couldn't search right now. Type a latitude and longitude instead, like 47.99, -84.77."; }
+}
+$("locFind").addEventListener("click", findPlace);
+$("place").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); findPlace(); } });
+$("locList").addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (b && ui.found[+b.dataset.i]) setSpot(ui.found[+b.dataset.i]); });
+$("locHere").addEventListener("click", () => {
+  if (!navigator.geolocation) { $("locMsg").textContent = "This phone won't share its location here. Type a latitude and longitude instead."; return; }
+  $("locMsg").textContent = "Finding you…";
+  navigator.geolocation.getCurrentPosition((p) => { const s = cleanSpot({ name: "My spot", lat: p.coords.latitude, lon: p.coords.longitude }); if (s) setSpot(s); },
+    () => { $("locMsg").textContent = "Couldn't get your location. Type a latitude and longitude instead."; }, { timeout: 10000 });
+});
+
+/* ---------- on the phone: offline copy, version, theme ---------- */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function ensureOffline() {
+  return new Promise((res) => {
+    const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (!sw) return res(null);
+    const ch = new MessageChannel(), t = setTimeout(() => res(null), 9000);
+    ch.port1.onmessage = (e) => { clearTimeout(t); res(e.data); };
+    sw.postMessage({ type: "ensure" }, [ch.port2]);
+  });
+}
+let offlineReady = false;
+async function paintOffline() {
+  let ready = false;
+  try { if ("serviceWorker" in navigator) { await Promise.race([navigator.serviceWorker.ready, sleep(4000)]); if (!navigator.serviceWorker.controller) await sleep(600); const st = await ensureOffline(); ready = !!(st && st.ready); } } catch {}
+  offlineReady = ready;
+  const el = $("offlineState");
+  el.textContent = ready ? "Saved on this phone. It opens with no signal." : LIVE ? "Not saved yet. Open the app once with signal (or Wi-Fi) and come back to this screen." : "This is a preview. The installed app saves itself on the phone.";
+  el.style.color = ready ? "var(--ok)" : "var(--accent)"; el.style.fontWeight = "600";
+  return ready;
+}
+function paintSaved() {
+  const s = spot(), c = wxLoad(s);
+  $("wxSaved").textContent = c ? `Forecast for ${s.name} saved ${ago(c.fetched)}.` : s ? `No forecast saved yet for ${s.name}.` : "No fishing spot picked yet.";
+}
+$("verLine").textContent = "Version " + VERSION;
+$("themeBtn").addEventListener("click", () => {
+  const dark = (document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+  const next = dark ? "light" : "dark"; document.documentElement.setAttribute("data-theme", next); store.set("ttb.theme", next);
+});
+$("updateBtn").addEventListener("click", async () => {
+  if (!("serviceWorker" in navigator)) { toast("This browser can't keep an offline copy."); return; }
+  if (navigator.onLine === false) { toast("No signal right now. Try again when you have some."); return; }
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { toast("Nothing to update yet."); return; }
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+    await reg.update();
+    if (!reg.installing && !reg.waiting) toast("You have the newest version.");
+  } catch { toast("Couldn't check right now."); }
+});
+// Save the app onto the phone right away and keep checking until every file is there, then say so once.
+async function settleOffline() {
+  if (!LIVE || !("serviceWorker" in navigator)) return;
+  try {
+    await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+    for (let i = 0; i < 8; i++) {
+      await sleep(i ? 2500 : 700);
+      if (await paintOffline()) { if (!store.get("ttb.savedSaid", false)) { store.set("ttb.savedSaid", true); toast("Saved on this phone. It opens with no signal."); } break; }
+    }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch {}
+}
+
+/* ---------- start ---------- */
+showTab((location.hash || "").slice(1) || "today"); renderToday(); renderBoxes();
+window.TTB = { P, ui, VERSION, refresh, renderToday, wxLoad, spot };
+settleOffline();
+addEventListener("online", () => refresh(true));
+{ const s = spot(), c = wxLoad(s); if (s && LIVE && (!c || Date.now() - c.fetched > 3 * HOUR)) setTimeout(() => refresh(true), 1200); }
+</script>
+</body>
+</html>
