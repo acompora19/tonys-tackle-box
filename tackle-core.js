@@ -326,6 +326,52 @@ export function activity(c) {
   return s;
 }
 
+/* ---------- which rod, and how to rig it ---------- */
+// Tony's two setups for the trip. "light" is the spinning rod, "heavy" is the round baitcaster on the heavy rod.
+export const RODS = {
+  light: { name: "Fuego", what: "Daiwa Fuego LT3000 spinning reel, 20 lb braid, on a medium-heavy spinning rod" },
+  heavy: { name: "Heavy rod", what: "Abu 4600 baitcaster, 40 lb braid, on the heavy casting rod" },
+};
+/** Can this rod fish this bait? The spinning rod handles everything but the four heaviest baits. The heavy rod trolls anything and casts the bigger baits, but won't cast a light one. */
+export function rodFits(l, rod) {
+  if (!rod || rod === "any" || l.tool) return true;
+  return rod === "light" ? l.sz <= 3 : l.sz >= 3 || l.m.includes("t");
+}
+/** "light", "heavy" or "either": the rod a bait belongs on. Tools get null. */
+export function rodOf(l) {
+  if (l.tool) return null;
+  const a = rodFits(l, "light"), b = rodFits(l, "heavy");
+  return a && b ? "either" : a ? "light" : "heavy";
+}
+export const ROD_WORD = { light: "Fuego", heavy: "Heavy rod", either: "Either rod" };
+/** Plain sentences on what to rig a bait on: {rod, leader}. Rules of thumb for pike teeth and these bait weights. */
+export function rigFor(l) {
+  if (l.tool) return null;
+  const r = rodOf(l), pike = l.sp.includes("p");
+  const rod = r === "heavy" ? "The heavy rod. It's too heavy to cast or troll on the Fuego."
+    : r === "light" ? "The Fuego. It's too light to cast on the heavy rod."
+    : l.sz >= 3 ? "Either rod. The heavy rod holds up better on long trolling passes. The Fuego casts it fine."
+    : l.m.includes("c") || l.m.includes("j") ? "The Fuego for casting. It trolls fine on the heavy rod too."
+    : "Either rod. It's a trolling bait and neither rod minds the weight.";
+  const leader = l.t === "jig" || l.t === "soft" ? "Tie it straight to the line or to a short fluorocarbon leader. Go to a 12-inch wire leader if pike keep biting you off."
+    : l.id === "wirerig" ? "It's tied on wire already. Clip it to a size 3 ball bearing swivel behind a snap weight."
+    : l.t === "harness" ? "Clip it to a size 3 ball bearing swivel, with a snap weight ahead of the swivel."
+    : l.sz >= 4 ? "Your strongest leader (titanium once you have it) and a size 8 coastlock snap."
+    : pike ? (l.m.includes("t") && l.m.includes("c") ? "36-inch steel leader for trolling, 12-inch black leader for casting." : l.m.includes("t") ? "36-inch steel leader." : "12-inch black wire leader.")
+    : "Size 3 swivel and snap. Add a 12-inch wire leader if pike are around.";
+  return { rod, leader };
+}
+/** What's marked running low or all gone, and how many were lost, as read back from the phone: {id: {s: "low" | "out" | "", lost}}. */
+export function cleanStock(o) {
+  const out = {};
+  if (o && typeof o === "object") for (const l of LURES) {
+    const v = o[l.id]; if (!v || typeof v !== "object") continue;
+    const s = v.s === "low" || v.s === "out" ? v.s : "", lost = Number.isInteger(v.lost) && v.lost > 0 && v.lost < 1000 ? v.lost : 0;
+    if (s || lost) out[l.id] = { s, lost };
+  }
+  return out;
+}
+
 /* ---------- picking lures ---------- */
 const COLOR = {
   "bright-clear": { natural: 3, flash: 3, white: 1, bright: -1, dark: -1 },
@@ -337,12 +383,15 @@ const COLOR = {
 };
 const COL_WORD = { natural: "natural color", flash: "flash", white: "white", bright: "bright color", dark: "a dark outline" };
 /**
- * Score one lure for one set of conditions. opts: {how: troll|cast|jig|any, water: clear|stained, cover: edge|weeds|deep, tally: {id: fish}}.
+ * Score one lure for one set of conditions. opts: {how: troll|cast|jig|any, water: clear|stained, cover: edge|weeds|deep, tally: {id: fish},
+ * log: catches, rod: any|light|heavy (only baits that rod can fish), out: {id: true} for baits that are all gone}.
  * Returns {l, s, why} or null when the lure doesn't fit the species or the method.
  */
 export function score(l, c, sp, opts = {}) {
   const how = opts.how || "any", st = opts.water === "stained", cover = opts.cover || "edge", tally = opts.tally || {}, log = opts.log || [];
   if (l.tool || !l.sp.includes(sp)) return null;
+  if (opts.out && opts.out[l.id]) return null;           // marked "all gone": nothing left to tie on
+  if (!rodFits(l, opts.rod)) return null;
   if (how !== "any" && !l.m.includes(how[0])) return null;
   let s = 0; const why = [];
   const cs = l.col === "any" ? 2 : COLOR[c.light + "-" + (st ? "stained" : "clear")][l.col]; s += cs;

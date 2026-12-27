@@ -183,6 +183,31 @@ async def main():
         ok(await pg.locator("#scrim").is_hidden() and await pg.locator('.slots.drawn .slot.flash[data-lure="mepps-ft"]').count() == 1, "the sheet's button shows the lure in its drawn box")
         await pg.fill("#q", "weeds"); ok(await pg.locator(".slot").count() >= 4, "search finds weedless lures")
         await pg.fill("#q", "")
+        # 3b2. rigging, stock and the rod filter
+        await pg.click('.nav a[data-tab="today"]')
+        ok(await pg.locator(".part.open .rodchip").count() == await pg.locator(".part.open .pick").count() > 0, "every pick says which rod it goes on")
+        victim = await pg.locator(".part.open .pick >> nth=0").get_attribute("data-lure")
+        await pg.click(".part.open .pick >> nth=0")
+        ok("RIG IT ON" in (await pg.inner_text("#sheet")).upper() and "leader" in (await pg.inner_text("#sheet")).lower(), "a bait's sheet says what to rig it on")
+        await pg.click("#lostBtn"); await pg.click("#lostBtn")
+        ok("Lost 2 this trip" in await pg.inner_text("#lostN"), "Lost one counts up")
+        await pg.click('#stockChips [data-stock="out"]')
+        ok(await pg.evaluate(f'JSON.parse(localStorage.getItem("ttb.stock"))["{victim}"].s') == "out" and await pg.locator('#stockChips [data-stock="out"][aria-pressed="true"]').count() == 1, "All gone is saved")
+        await pg.click("#sheetClose")
+        ok(await pg.locator(f'#blocks .pick[data-lure="{victim}"]').count() == 0 and await pg.locator(".part.open .pick").count() >= 3, "a bait that is all gone drops out of the picks and another takes its place")
+        await pg.click('.nav a[data-tab="boxes"]'); await pg.click('#viewChips .chip[data-v="drawn"]')
+        ok("all gone" in (await pg.inner_text(f'.slot[data-lure="{victim}"]')).lower(), "and its place in the box says All gone")
+        await pg.click('.nav a[data-tab="prep"]')
+        ok("All gone" in await pg.inner_text("#restock") and "Lost 2 this trip" in await pg.inner_text("#restock"), "it lands on the restock list with how many were lost")
+        await pg.click(f'#restock [data-restocked="{victim}"]')
+        ok(await pg.evaluate('localStorage.getItem("ttb.stock")') == "{}" and "Nothing yet" in await pg.inner_text("#restock"), "Got more clears it")
+        await pg.click('.nav a[data-tab="today"]')
+        ok(await pg.locator(f'#blocks .pick[data-lure="{victim}"]').count() >= 1, "and it comes back into the picks")
+        await pg.click("#prefBox summary") if not await pg.locator("#rodChips").is_visible() else None
+        await pg.click('#rodChips .chip[data-v="light"]')
+        ok("Fuego only" in await pg.inner_text("#prefSum") and "Heavy rod" not in await pg.inner_text("#blocks") and await pg.locator(".part.open .pick").count() >= 3, "Fuego only keeps the picks to what the Fuego can fish")
+        await pg.click('#rodChips .chip[data-v="any"]'); await pg.click("#prefBox summary")
+        await pg.click('.nav a[data-tab="boxes"]'); await pg.click('#viewChips .chip[data-v="photo"]')
         # 3c. trip list
         await pg.click('.nav a[data-tab="prep"]')
         for _ in range(30):
@@ -213,7 +238,7 @@ async def main():
             if "Saved on this phone" in await pg.inner_text("#offlineState"): break
             await pg.wait_for_timeout(1000)
         ok("Saved on this phone" in await pg.inner_text("#offlineState"), "every file is saved on the phone")
-        ok(await pg.evaluate('caches.keys()') == ["ttb-v7"], "one cache, named for this app")
+        ok(await pg.evaluate('caches.keys()') == ["ttb-v8"], "one cache, named for this app")
         if SHOTS: await pg.screenshot(path=f"{SHOTS}/4-cheats.png", full_page=True)
         # 5. server gone and browser offline: still opens, photos and forecast still there
         await pg.evaluate('caches.open("lr-v13").then(c=>c.put("x", new Response("keep")))')

@@ -1,6 +1,6 @@
 // Checks for tackle-core.js and the files the offline copy needs. Run with: node tests/core.test.mjs
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
+import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodFits, rodOf, rigFor, cleanStock, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
 import { packForecast, HOUR } from "../weather-core.js";
 import { HOT, PH } from "../photos.js";
 import { ART, artPieces, lureSvg } from "../lure-art.js";
@@ -96,6 +96,25 @@ ok(PREP_GROUPS.every(([g]) => PREP.some((p) => p.g === g)), "every trip list gro
   ok(n.spot === oba && n.miles < 3 && nearestSpot([], wawa) === null, "the nearest saved lake to where you stand");
   const pk = packForecast(mockForecast());
   ok(coversTo(pk) === pk.start + (pk.n - 1) * HOUR, "how far ahead a saved forecast reaches");
+}
+
+// which rod, how to rig it, and what's left in the box
+{
+  const heavyOnly = LURES.filter((l) => rodOf(l) === "heavy").map((l) => l.id).sort().join();
+  ok(heavyOnly === "diamond-big,magnum,squeaky,tandem", "only the four heaviest baits are heavy-rod only (" + heavyOnly + ")");
+  ok(rodOf(lureById("jigs")) === "light" && rodOf(lureById("white-shads")) === "light" && rodOf(lureById("harness")) === "either" && rodOf(lureById("mepps-ft")) === "either" && rodOf(lureById("leaders")) === null, "jigs are Fuego baits, a harness trolls on either, tools have no rod");
+  for (const l of LURES) { const r = rigFor(l); ok(l.tool ? r === null : !!(r && r.rod && r.leader && ROD_WORD[rodOf(l)]), l.id + " says what to rig it on"); }
+  ok(rigFor(lureById("squeaky")).leader.includes("coastlock") && rigFor(lureById("jigs")).leader.includes("straight to the line") && rigFor(lureById("rw-spoon")).leader.includes("36-inch") && RODS.light.what.includes("Fuego"), "big baits get the strong snap, jigs tie direct, spoons get wire");
+  const c = eyeBlock({ time: "day", sky: "overcast", wind: "breezy", trend: "falling" }), base = { water: "stained", cover: "edge" };
+  for (const sp of ["p", "w"]) {
+    ok(spreadPicks(c, sp, 3, { ...base, rod: "light" }).every((p) => p.l.sz <= 3), "Fuego only never picks one of the four heavy baits: " + sp);
+    ok(spreadPicks(c, sp, 3, { ...base, rod: "heavy" }).length === 3 && spreadPicks(c, sp, 3, { ...base, rod: "heavy" }).every((p) => rodFits(p.l, "heavy")), "Heavy rod only still fills a trolling spread: " + sp);
+  }
+  ok(picks(c, "w", 4, { ...base, how: "jig", rod: "heavy" }).length === 0 && picks(c, "w", 4, { ...base, how: "jig", rod: "light" }).length > 0, "jigging is a Fuego job");
+  const top = picks(c, "p", 1, { ...base, how: "troll" })[0].l.id;
+  ok(picks(c, "p", 3, { ...base, how: "troll", out: { [top]: true } }).every((p) => p.l.id !== top), "a bait marked all gone drops out of the picks");
+  const st = cleanStock({ "rw-spoon": { s: "out", lost: 2 }, "ft-spoon": { s: "weird", lost: 0 }, jigs: { s: "low" }, nope: { s: "out" }, "mepps-ft": { lost: 1.5 }, harness: { s: "", lost: 3 } });
+  ok(Object.keys(st).sort().join() === "harness,jigs,rw-spoon" && st["rw-spoon"].lost === 2 && st.jigs.lost === 0 && st.harness.s === "", "stock marks are cleaned when read back");
 }
 
 // the offline copy

@@ -49,6 +49,8 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 - **Lakes**: the three starting spots around Wawa are `LAKES` in `tackle-core.js`. Anything else is added in the app (nearest town, latitude and longitude, or the phone's location) and saved on the phone, up to eight. Update forecast saves every lake in one tap, and water color is remembered per lake.
 - **Weather tab**: `renderWx` in `index.html` lays the saved forecast out as weather (small-boat call, next 12 hours, barometer, seven days, light and moon) using the helpers in `weather-core.js`. It makes no requests of its own.
 - **Lake notes**: free text per lake in `P.lakeNotes` (800 characters each), shown on the Today tab whenever that lake is picked.
+- **Rods and rigging**: `RODS`, `rodFits`, `rodOf` and `rigFor` in `tackle-core.js`. The four heaviest baits are heavy-rod only, jigs and soft plastics are Fuego only, everything else goes on either. "Rods in the boat" under Change keeps the picks to one rod.
+- **What's left**: Running low, All gone and Lost one on each bait's page are saved under `ttb.stock`. All gone takes a bait out of the picks; everything marked shows on the restock list under Prep.
 - **Trip list**: the fix, buy, pack and phone jobs are `PREP` in `tackle-core.js`. Ticks and hand-added items are saved on the phone under `ttb.prep`.
 - **Catches**: "Caught one" adds to `ttb.tally` (the count per lure) and `ttb.log` (one entry per fish with the light, water color, sky, wind and lake). Catches made in the same light and water push that lure up on days like it.
 - **Trolling spread**: `spreadPicks` in `tackle-core.js` makes Line 1 the top pick and Line 2 the best bait of a different kind and color family.
@@ -60,7 +62,7 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 
 1. `npm test` (the lure list, drawings, photos, picking rules, lakes, and that every file is in the offline list).
 2. `python3 tests/browser/offline.py` (drives the page in headless Chrome with the weather service and the phone's location faked: setup, lakes, the day, catches, boxes, weather, prep, airplane mode, Liar's Ruler sharing).
-3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v7` → `ttb-v8`). Phones only pick up a release when it changes.
+3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v8` → `ttb-v9`). Phones only pick up a release when it changes.
 4. Push to `main`.
 
 ## Not checked yet

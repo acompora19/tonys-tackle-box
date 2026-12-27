@@ -212,6 +212,7 @@ details.loc summary{font-weight:400;font-size:14px;color:var(--muted);text-decor
         <div><p class="lbl">How</p><div class="chips" id="howChips" role="group" aria-label="How you are fishing"></div></div>
         <div><p class="lbl">Water at this lake</p><div class="chips" id="waterChips" role="group" aria-label="Water color"></div></div>
         <div><p class="lbl">Where</p><div class="chips" id="coverChips" role="group" aria-label="Kind of spot"></div></div>
+        <div><p class="lbl">Rods in the boat</p><div class="chips" id="rodChips" role="group" aria-label="Which rods you have with you"></div></div>
         <div><p class="lbl">Conditions</p><div class="chips" role="group" aria-label="Where the conditions come from" id="modeChips"></div></div>
       </div>
     </details>
@@ -312,6 +313,10 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .lakenotes{display:flex;flex-direction:column;gap:6px}
 .lakenotes p.txt{white-space:pre-wrap;font-size:15px;background:var(--canvas);border:1px solid var(--rule);border-radius:4px;padding:8px 10px}
 .lakenotes textarea{width:100%;min-height:104px;border:1px solid var(--rule);background:var(--canvas);border-radius:4px;padding:9px 10px;font:inherit;color:inherit}
+.rodchip{font-family:var(--font-label);font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border:1px solid var(--rule);border-radius:3px;padding:2px 6px;color:var(--muted);white-space:nowrap}
+.pick-acts{flex-wrap:wrap;row-gap:6px}
+.lostrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.slot .lv{align-self:flex-start}
 .linkbtn{background:none;border:0;padding:6px 0;text-align:left;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:36px}
 </style>
 <section class="view" id="view-weather" hidden>
@@ -388,6 +393,15 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
     </ul>
   </div>
   <div class="card cheat">
+    <h2>Your two rods</h2>
+    <ul>
+      <li><b>Fuego:</b> Daiwa Fuego LT3000 spinning reel, 20 lb braid, on a medium-heavy spinning rod. Jigs, soft plastics, walleye cranks, harnesses, and casting spoons, Aglias and spinnerbaits. A fine pike rod with a wire leader on it.</li>
+      <li><b>Heavy rod:</b> Abu 4600 baitcaster, 40 lb braid, on the heavy casting rod. The four heaviest baits (Squeaky Pete, Magnum, Aglia 5 Tandem, the 2-1/4 oz spoon) and long fast trolling passes for big fish.</li>
+      <li>Bringing only one? Under Change on the Today tab, set "Rods in the boat" and the picks stick to what that rod can fish.</li>
+      <li>Every bait's page says which rod, leader and snap it goes on.</li>
+    </ul>
+  </div>
+  <div class="card cheat">
     <h2>Leaders and knots</h2>
     <ul>
       <li>Wire or titanium leader on every pike rod, every cast.</li>
@@ -444,13 +458,13 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, LAKES, PREP, PREP_GROUPS, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, SAMPLE_LABELS } from "./tackle-core.js";
+import { BOXES, LURES, TYPE_NAME, DEPTH_NAME, SKY, WIND, TREND, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodOf, rigFor, cleanStock, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, SAMPLE_LABELS } from "./tackle-core.js";
 import { HOUR, MIN, DAY, forecastUrl, geocodeUrl, packForecast, validPack, spotKey, cleanSpot, placeToSpot, hourIndex, hourAt, boatLevel, BOAT_WORDS, dayRows, lightTimes, moon, moonDay, compassWord, windOnto, skyWord, trendWord, trendMeans, isStorm, pressureSeries } from "./weather-core.js";
 import { HOT, PH } from "./photos.js";
 import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v7";
+const VERSION = "ttb-v8";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);
@@ -462,7 +476,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ---------- saved on this phone (keys start with ttb. so the other apps at this address are left alone) ---------- */
-const DEFAULTS = { target: "both", how: "troll", water: "clear", cover: "edge", mode: "forecast", view: "drawn", eye: { sky: "mixed", wind: "light", trend: "steady", time: "day" }, lids: {}, spot: null, spots: [], lakeWater: {}, lakeNotes: {}, setup: false, span: "now" };
+const DEFAULTS = { target: "both", how: "troll", water: "clear", cover: "edge", mode: "forecast", view: "drawn", eye: { sky: "mixed", wind: "light", trend: "steady", time: "day" }, lids: {}, spot: null, spots: [], lakeWater: {}, lakeNotes: {}, setup: false, span: "now", rod: "any" };
 const P = { ...DEFAULTS, ...store.get("ttb.prefs", {}) };
 P.eye = { ...DEFAULTS.eye, ...(P.eye || {}) }; if (P.view !== "photo") P.view = "drawn"; P.lids = P.lids && typeof P.lids === "object" ? P.lids : {}; P.spot = cleanSpot(P.spot);
 const keyOf = (s) => spotKey(s);
@@ -471,10 +485,13 @@ if (P.spot && !P.spots.some((s) => keyOf(s) === keyOf(P.spot))) P.spots.unshift(
 P.spots = P.spots.filter((s, i, a) => a.findIndex((x) => keyOf(x) === keyOf(s)) === i).slice(0, 8);
 P.lakeWater = P.lakeWater && typeof P.lakeWater === "object" ? P.lakeWater : {};
 P.lakeNotes = P.lakeNotes && typeof P.lakeNotes === "object" ? Object.fromEntries(Object.entries(P.lakeNotes).filter(([, v]) => typeof v === "string" && v.trim()).map(([k, v]) => [k, v.slice(0, 800)])) : {};
-P.setup = P.setup === true; if (P.span !== "all") P.span = "now";
+P.setup = P.setup === true; if (P.span !== "all") P.span = "now"; if (P.rod !== "light" && P.rod !== "heavy") P.rod = "any";
 let tally = cleanTally(store.get("ttb.tally", {}));
 let log = cleanLog(store.get("ttb.log", []));
 let prep = cleanPrep(store.get("ttb.prep", null));
+let stock = cleanStock(store.get("ttb.stock", null));
+const saveStock = () => { stock = cleanStock(stock); store.set("ttb.stock", stock); };
+const goneMap = () => Object.fromEntries(Object.entries(stock).filter(([, v]) => v.s === "out").map(([k]) => [k, true]));
 // opened: which parts of the day are opened up (null = the usual: the current one, or all of them if that was asked for).
 // blocks: the parts of the day on screen. cond: the conditions right now, if a forecast covers now.
 const ui = { tab: "today", day: 0, q: "", open: null, busy: false, found: [], opened: null, blocks: [], cond: null, jump: null, fr: null, renaming: null, dayPicked: false, geoAge: 30000 };   // geoAge: how old a location fix may be, in ms
@@ -550,6 +567,7 @@ const CHIPSETS = {
   water: [["clear", "Clear"], ["stained", "Tea-colored or stained"]],
   cover: [["edge", "Weed edges and points"], ["weeds", "In the weeds"], ["deep", "Deep rock and humps"]],
   mode: [["forecast", "From the forecast"], ["eye", "Set by eye"]],
+  rod: [["any", "Both rods"], ["light", "Fuego only"], ["heavy", "Heavy rod only"]],
 };
 const EYESETS = {
   time: ["Time", [["dawn", "Dawn"], ["day", "Daytime"], ["dusk", "Dusk"]]],
@@ -572,7 +590,9 @@ const fishN = (l) => { const n = tally[l.id] || 0; return n ? `<span class="fish
 const art = (l) => `<span class="art-tile">${lureSvg(l)}</span>`;
 const photo = (l) => (PH.has(l.id) ? `<img class="ph" src="thumbs/${l.id}.jpg" alt="" loading="lazy">` : "");
 const pic = (l) => (P.view === "photo" && PH.has(l.id) ? photo(l) : art(l));
-const opts = () => ({ how: P.how, water: P.water, cover: P.cover, tally, log });
+const opts = () => ({ how: P.how, water: P.water, cover: P.cover, tally, log, rod: P.rod, out: goneMap() });
+const rodChip = (l) => { const r = rodOf(l); return r ? `<span class="rodchip">${ROD_WORD[r]}</span>` : ""; };
+const stockTag = (l) => { const v = stock[l.id]; return v && v.s ? `<span class="lv ${v.s === "out" ? "l3" : "l1"}">${v.s === "out" ? "All gone" : "Low"}</span>` : ""; };
 // Trolling gets a two-line spread. Everything else gets the plain top picks.
 const pickList = (c, sp, n) => (P.how === "troll" ? spreadPicks(c, sp, n, opts()) : picks(c, sp, n, opts()));
 function clock(t, off) { const d = new Date(t + off * 1000), h = d.getUTCHours(), m = d.getUTCMinutes(); return ((h + 11) % 12) + 1 + (m ? ":" + String(m).padStart(2, "0") : "") + (h >= 12 ? " pm" : " am"); }
@@ -580,7 +600,7 @@ function dayLabel(t, off, i) { const d = new Date(t + off * 1000 + 12 * HOUR); r
 function pickHtml(p, sp, ci, tie) {
   const l = p.l, b = boxOf(l);
   return `<li><button type="button" class="pick" data-lure="${l.id}">${art(l)}<span><b>${tie ? '<span class="swap">Tie on</span>' : ""}${p.line ? `<span class="lineno">Line ${p.line}</span>` : ""}${esc(l.n)}</b><span class="why">${p.why.length ? esc(cap(p.why.join(", "))) + "." : TYPE_NAME[l.t] + "."}</span></span></button>
-    <div class="pick-acts"><button type="button" class="tag ${b.id}" data-goto="${l.id}" aria-label="Show it in ${esc(b.name)}">${esc(b.name)} ›</button>${fishN(l)}<button type="button" class="caught" data-caught="${l.id}" data-sp="${sp}" data-ci="${ci}" aria-label="Caught one on ${esc(l.n)}">+ Caught one</button></div></li>`;
+    <div class="pick-acts"><button type="button" class="tag ${b.id}" data-goto="${l.id}" aria-label="Show it in ${esc(b.name)}">${esc(b.name)} ›</button>${rodChip(l)}${stockTag(l)}${fishN(l)}<button type="button" class="caught" data-caught="${l.id}" data-sp="${sp}" data-ci="${ci}" aria-label="Caught one on ${esc(l.n)}">+ Caught one</button></div></li>`;
 }
 const condWords = (c) => { const a = [SKY[c.sky], c.eye ? WIND[c.wind] : WIND[c.wind] + " " + c.windMph + " mph", TREND[c.trend]]; if (c.temp != null) a.push(c.temp + "°F"); return a; };
 const species = () => (P.target === "both" ? ["p", "w"] : [P.target]);
@@ -604,7 +624,7 @@ function partHtml(c, i, o) {
     const name = sp === "p" ? "Pike" : "Walleye", ps = c.storm ? [] : pickList(c, sp, sps.length > 1 ? 3 : 4);
     if (ps.some((p) => p.line)) lines = true;
     body += `<p class="sub">${name}</p><p class="plan">${planLine(c, sp, opts())}</p>`;
-    if (!c.storm) body += ps.length ? `<ul class="picks">${ps.map((p, k) => pickHtml(p, sp, i, k < 2 && !!o.was && !!o.was[sp] && !o.was[sp].has(p.l.id))).join("")}</ul>` : `<p class="note">Nothing in your boxes fits ${name.toLowerCase()} with this method. Tap Change above.</p>`;
+    if (!c.storm) body += ps.length ? `<ul class="picks">${ps.map((p, k) => pickHtml(p, sp, i, k < 2 && !!o.was && !!o.was[sp] && !o.was[sp].has(p.l.id))).join("")}</ul>` : `<p class="note">Nothing in your boxes fits ${name.toLowerCase()} with this method and these rods. Tap Change above.</p>`;
     if (c.storm) break;
   }
   if (lines) body += `<p class="note">Line 1 and Line 2 are picked to look different from each other. When one gets bit, switch the other line to match it.</p>`;
@@ -655,14 +675,14 @@ $("firstRun").addEventListener("click", (e) => {
 });
 function renderToday() {
   renderFirstRun();
-  for (const k of ["mode", "target", "how", "water", "cover"]) chips($(k + "Chips"), k);
+  for (const k of ["mode", "target", "how", "water", "cover", "rod"]) chips($(k + "Chips"), k);
   const s = spot(), cur = current(), now = Date.now();
   $("lakeName").textContent = cur && cur.sample ? "Sample days" : s ? s.name : "Lures for the day";
   $("lakeChips").innerHTML = `<button type="button" class="chip here" data-lake="here"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><path d="M8 .8v2.6M8 12.6v2.6M.8 8h2.6M12.6 8h2.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Find me</button>` + P.spots.map((x) => `<button type="button" class="chip" data-lake="${keyOf(x)}" aria-pressed="${!!s && keyOf(x) === keyOf(s)}">${esc(x.name)}</button>`).join("") + `<button type="button" class="chip" data-lake="add">+ Lake</button>`;
   $("lakeRemove").innerHTML = P.spots.map((x) => (ui.renaming === keyOf(x)
     ? `<div class="lakerow"><input id="rnIn" type="text" maxlength="40" value="${esc(x.name)}" aria-label="New name for ${esc(x.name)}"><button type="button" class="see" data-rnsave="${keyOf(x)}">Save</button><button type="button" class="see" data-rncancel="1">Cancel</button></div>`
     : `<div class="lakerow"><span>${esc(x.name)}</span><button type="button" class="see" data-rn="${keyOf(x)}">Rename</button><button type="button" class="see" data-rm="${keyOf(x)}" aria-label="Remove ${esc(x.name)}">Remove</button></div>`)).join("");
-  $("prefSum").textContent = [wordFor("target"), wordFor("how"), P.water === "clear" ? "Clear water" : "Stained water", wordFor("cover")].join(" · ");
+  $("prefSum").textContent = [wordFor("target"), wordFor("how"), P.water === "clear" ? "Clear water" : "Stained water", wordFor("cover")].concat(P.rod === "any" ? [] : [wordFor("rod")]).join(" · ");
   renderNotes();
   const days = cur ? dayStarts(cur.pack, now, cur.sample ? 3 : 7) : [];
   const st = $("wxStatus"); st.className = "wx-status";
@@ -761,7 +781,7 @@ function renderBoxes() {
   $("trays").innerHTML = BOXES.map((b) => {
     const ls = LURES.filter((l) => l.box === b.id && matches(l, q));
     if (q && !ls.length) return "";
-    return `<section class="tray ${b.id}"><div class="tray-head"><h2>${esc(b.name)}</h2><span>${esc(b.sub)}</span></div>${q || drawn ? "" : photoHtml(b)}<div class="slots${drawn ? " drawn" : ""}">${ls.map((l) => `<button type="button" class="slot" data-lure="${l.id}">${pic(l)}<b>${esc(l.n)}</b>${fishN(l)}</button>`).join("")}</div></section>`;
+    return `<section class="tray ${b.id}"><div class="tray-head"><h2>${esc(b.name)}</h2><span>${esc(b.sub)}</span></div>${q || drawn ? "" : photoHtml(b)}<div class="slots${drawn ? " drawn" : ""}">${ls.map((l) => `<button type="button" class="slot" data-lure="${l.id}">${pic(l)}<b>${esc(l.n)}</b>${stockTag(l)}${fishN(l)}</button>`).join("")}</div></section>`;
   }).join("") || '<p class="empty card">No lures match that search.</p>';
 }
 
@@ -774,21 +794,31 @@ function openSheet(id) {
     const m = []; if (l.m.includes("t")) m.push("Troll"); if (l.m.includes("c")) m.push("Cast"); if (l.m.includes("j")) m.push("Jig"); facts.push(m.join(", "));
     if (l.wl) facts.push("Weedless");
   }
+  const rig = rigFor(l);
   $("sheet").innerHTML = `<div class="sheet-head"><div><h2 id="sheetTitle">${esc(l.n)}</h2><div style="margin-top:6px">${tagFor(l)}</div></div><button type="button" class="x" id="sheetClose">Close</button></div>
    <div class="looks${PH.has(l.id) ? "" : " solo"}"><figure>${art(l)}<figcaption>Drawing</figcaption></figure>${PH.has(l.id) ? `<figure>${photo(l)}<figcaption>Yours, in the box</figcaption></figure>` : ""}</div>
    <div class="facts">${facts.map((f) => `<span>${f}</span>`).join("")}</div>
    <div><h3>What it does</h3><p>${esc(l.does)}</p></div>
    <div><h3>When to throw it</h3><p>${esc(l.when)}</p></div>
    <div><h3>How to fish it</h3><p>${esc(l.how)}</p></div>
+   ${rig ? `<div><h3>Rig it on</h3><p>${esc(rig.rod)}</p><p>${esc(rig.leader)}</p></div>` : ""}
+   <div><h3>In the box</h3><div class="chips" id="stockChips" role="group" aria-label="How many are left">${[["", "Have it"], ["low", "Running low"], ["out", "All gone"]].map(([v, t]) => `<button type="button" class="chip" data-stock="${v}" aria-pressed="${((stock[l.id] || {}).s || "") === v}">${t}</button>`).join("")}</div>
+     <div class="lostrow"><button type="button" class="see" id="lostBtn">Lost one</button><span class="note" id="lostN">${lostWords(l.id)}</span>${(stock[l.id] || {}).lost ? '<button type="button" class="linkbtn" id="lostUndo">Take one back</button>' : ""}</div>
+     <p class="note">All gone takes it out of the picks. Anything low, gone or lost shows on the restock list under Prep.</p></div>
    <div><button type="button" class="see" data-goto="${l.id}">Show where it is in ${esc(boxOf(l).name)}</button></div>
    ${l.tool ? "" : `<div class="tally"><span>Fish caught on this lure</span><button type="button" id="tMinus" aria-label="One fewer fish">&minus;</button><b id="tN">${tally[l.id] || 0}</b><button type="button" id="tPlus" aria-label="One more fish">+</button></div><p class="note">The count is saved on this phone only. Each fish is remembered with the weather it was caught in, so the lure moves up on days like it.</p>`}`;
   $("scrim").hidden = false; ui.open = id; document.body.style.overflow = "hidden";
   $("sheetClose").onclick = closeSheet; $("sheetClose").focus();
+  const setStock = (fn) => { const v = stock[l.id] || { s: "", lost: 0 }; fn(v); stock[l.id] = v; saveStock(); const y = $("sheet").scrollTop; renderToday(); renderBoxes(); renderPrep(); openSheet(l.id); $("sheet").scrollTop = y; };
+  $("stockChips").onclick = (e) => { const b = e.target.closest("[data-stock]"); if (b) setStock((v) => { v.s = b.dataset.stock; }); };
+  $("lostBtn").onclick = () => setStock((v) => { v.lost = (v.lost || 0) + 1; });
+  if ($("lostUndo")) $("lostUndo").onclick = () => setStock((v) => { v.lost = Math.max(0, (v.lost || 0) - 1); });
   if (!l.tool) {
     $("tMinus").onclick = () => { if (tally[l.id]) uncatch(l.id, null); };
     $("tPlus").onclick = () => caught(l.id, l.sp.length === 1 ? l.sp : null, ui.cond);
   }
 }
+const lostWords = (id) => { const n = (stock[id] || {}).lost || 0; return n ? `Lost ${n} this trip.` : ""; };
 function closeSheet() { $("scrim").hidden = true; ui.open = null; document.body.style.overflow = ""; }
 
 /* ---------- tabs ---------- */
@@ -979,13 +1009,16 @@ function renderPrep() {
   const total = PREP.length + prep.mine.length, done = Object.keys(prep.done).length;
   $("prepSum").textContent = done === total ? `All ${total} done. Go fishing.` : `${done} of ${total} done. Ticks are saved on this phone.`;
   const row = (it, mine) => `<div class="todo${prep.done[it.id] ? " done" : ""}"><label><input type="checkbox" data-prep="${it.id}"${prep.done[it.id] ? " checked" : ""}><span>${esc(it.t)}</span></label>${it.lure ? `<button type="button" class="see" data-lure="${it.lure}">See it</button>` : mine ? `<button type="button" class="see" data-unprep="${it.id}" aria-label="Remove ${esc(it.t)}">Remove</button>` : ""}</div>`;
-  $("prepList").innerHTML = PREP_GROUPS.map(([g, title]) => `<div class="card prepgroup"><h3>${title}</h3>${PREP.filter((p) => p.g === g).map((p) => row(p)).join("")}</div>`).join("") +
+  const short = LURES.filter((l) => stock[l.id]);
+  const restock = `<div class="card prepgroup" id="restock"><h3>Restock list</h3>${short.length ? short.map((l) => `<div class="todo"><label style="grid-template-columns:1fr;cursor:default"><span><b style="font-weight:600">${esc(l.n)}</b><br><span class="note">${[stock[l.id].s === "out" ? "All gone" : stock[l.id].s === "low" ? "Running low" : "", lostWords(l.id)].filter(Boolean).join(" · ")}</span></span></label><button type="button" class="see" data-restocked="${l.id}">Got more</button></div>`).join("") : '<p class="note">Nothing yet. Open a bait and tap Running low, All gone or Lost one, and it lands here for when you\'re home.</p>'}</div>`;
+  $("prepList").innerHTML = restock + PREP_GROUPS.map(([g, title]) => `<div class="card prepgroup"><h3>${title}</h3>${PREP.filter((p) => p.g === g).map((p) => row(p)).join("")}</div>`).join("") +
     `<div class="card prepgroup"><h3>Your own</h3>${prep.mine.map((m) => row(m, true)).join("")}<div class="loc-row"><input id="prepNew" type="text" maxlength="120" placeholder="Add something, like bug spray" aria-label="Add your own item" autocomplete="off"><button class="btn ghost" id="prepAdd" type="button">Add</button></div></div>`;
 }
 function addPrep() { const t = $("prepNew").value.replace(/\s+/g, " ").trim(); if (!t || prep.mine.length >= 40) return; prep.mine.push({ id: "m" + Date.now(), t: t.slice(0, 120) }); savePrep(); renderPrep(); $("prepNew").focus(); }
 $("prepList").addEventListener("change", (e) => { const c = e.target.closest("[data-prep]"); if (!c) return; if (c.checked) prep.done[c.dataset.prep] = true; else delete prep.done[c.dataset.prep]; savePrep(); renderPrep(); });
 $("prepList").addEventListener("click", (e) => {
   if (e.target.closest("#prepAdd")) { addPrep(); return; }
+  const got = e.target.closest("[data-restocked]"); if (got) { delete stock[got.dataset.restocked]; saveStock(); renderPrep(); renderToday(); renderBoxes(); return; }
   const u = e.target.closest("[data-unprep]"); if (u) { prep.mine = prep.mine.filter((m) => m.id !== u.dataset.unprep); delete prep.done[u.dataset.unprep]; savePrep(); renderPrep(); }
 });
 $("prepList").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "prepNew") { e.preventDefault(); addPrep(); } });
