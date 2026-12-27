@@ -20,7 +20,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         if Quiet.SWV and self.path.split("?")[0] == "/sw.js":
-            body = open(os.path.join(ROOT, "sw.js")).read().replace('const VERSION = "ttb-v14";', f'const VERSION = "{Quiet.SWV}";').encode()
+            body = open(os.path.join(ROOT, "sw.js")).read().replace('const VERSION = "ttb-v15";', f'const VERSION = "{Quiet.SWV}";').encode()
             self.send_response(200); self.send_header("Content-Type", "text/javascript"); self.send_header("Content-Length", str(len(body))); self.send_header("Cache-Control", "no-cache"); self.end_headers(); self.wfile.write(body); return
         return super().do_GET()
 def serve():
@@ -414,7 +414,7 @@ async def main():
             if "Saved on this phone" in await pg.inner_text("#offlineState"): break
             await pg.wait_for_timeout(1000)
         ok("Saved on this phone" in await pg.inner_text("#offlineState"), "every file is saved on the phone")
-        ok(await pg.evaluate('caches.keys()') == ["ttb-v14"], "one cache, named for this app")
+        ok(await pg.evaluate('caches.keys()') == ["ttb-v15"], "one cache, named for this app")
         if SHOTS: await pg.screenshot(path=f"{SHOTS}/4-cheats.png", full_page=True)
         # 5. server gone and browser offline: still opens, photos and forecast still there
         await pg.evaluate('caches.open("lr-v13").then(c=>c.put("x", new Response("keep")))')
@@ -527,7 +527,7 @@ async def main():
         except Exception: pass
         await pg.wait_for_timeout(1500)   # the banner shows as the new copy takes over; clearing the old copy finishes a moment later
         keys = await pg.evaluate("caches.keys()")
-        ok(await pg.locator("#upBar").is_visible() and "ttb-v99" in keys and "ttb-v14" not in keys and "lr-v13" in keys, f"a newer version saved in the background shows the update banner, and other apps' saved copies are left alone ({keys})")
+        ok(await pg.locator("#upBar").is_visible() and "ttb-v99" in keys and "ttb-v15" not in keys and "lr-v13" in keys, f"a newer version saved in the background shows the update banner, and other apps' saved copies are left alone ({keys})")
         await pg.click("#upLater")
         ok(not await pg.locator("#upBar").is_visible(), "Later puts the banner away")
         await pg.evaluate("document.getElementById('upBar').hidden = false"); await pg.click("#upGo"); await pg.wait_for_timeout(1500)

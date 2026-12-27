@@ -329,7 +329,7 @@ export function activity(c) {
 /* ---------- which rod, and how to rig it ---------- */
 // Tony's two setups for the trip. "light" is the spinning rod, "heavy" is the round baitcaster on the heavy rod.
 export const RODS = {
-  light: { name: "Fuego", what: "Daiwa Fuego LT3000 spinning reel, 20 lb braid, on the medium spinning rod from the last Canada trip" },
+  light: { name: "Fuego", what: "Daiwa Fuego LT3000 spinning reel, 40 lb braid, on the Shakespeare Catch More Fish walleye rod (6 ft 6, medium, rated for 6 to 12 lb line and lures of 1/8 to 1/2 oz)" },
   heavy: { name: "Heavy rod", what: "Abu 4600 baitcaster, 40 lb braid, on the heavy casting rod" },
 };
 /**
@@ -339,7 +339,7 @@ export const RODS = {
  */
 export function rodFits(l, rod, how) {
   if (!rod || rod === "any" || l.tool) return true;
-  if (rod === "light") return l.sz <= 3 && !(how === "troll" && l.sz === 3 && l.loud === 2);
+  if (rod === "light") return l.sz <= 3 && !bigBucktail(l);
   return l.sz >= 3 || l.m.includes("t");
 }
 /** "light", "heavy" or "either": the rod a bait belongs on. Tools get null. */
@@ -355,18 +355,20 @@ export const ROD_WORD = { light: "Fuego", heavy: "Heavy rod", either: "Either ro
 export const CLASSES = { light: "Light spinning", medium: "Medium spinning", mh: "Medium-heavy", heavy: "Heavy rod" };
 export const CLASS_NOTE = {
   light: "Jigs, soft plastics, walleye cranks and the smaller spoons and spinners.",
-  medium: "Everything but the four heaviest baits. Casts the big-bladed bucktails but shouldn't troll them.",
+  medium: "Baits up to about half an ounce: everything but the four heaviest and the big-bladed bucktails.",
   mh: "Everything but the four heaviest baits, trolled or cast.",
   heavy: "Trolls anything and casts the bigger baits. Too stiff to cast a light one.",
 };
 export const DEFAULT_SETUPS = [{ id: "fuego", name: "Fuego + medium rod", cls: "medium" }, { id: "abu", name: "Abu 4600 + heavy rod", cls: "heavy" }];
 /** Can a rod of this class fish this bait this way? how: troll, cast, jig or any. */
+// The big-bladed bucktails (Musky Killer, Mepps #5, the dark bucktail spinner). A Musky Killer is 3/4 oz; Tony's medium rod is rated to 1/2 oz.
+const bigBucktail = (l) => l.sz === 3 && l.t === "inline";
 export function classFits(l, cls, how) {
   if (l.tool) return true;
   if (cls === "heavy") return l.sz >= 3 || l.m.includes("t");
   if (cls === "mh") return l.sz <= 3;
   if (cls === "light") return l.sz <= 2;
-  return l.sz <= 3 && !(how === "troll" && l.sz === 3 && l.loud === 2);
+  return l.sz <= 3 && !bigBucktail(l);
 }
 /** Setups as read back from the phone: at most six, each with a short id, a name and a known class. Falls back to the two defaults. */
 export function cleanSetups(a) {
@@ -394,7 +396,7 @@ export function rigFor(l, setups = DEFAULT_SETUPS) {
   const others = fit.filter((x) => x !== best).map((x) => x.name);
   const rod = !best ? (l.sz >= 4 ? "None of your setups is heavy enough for it." : "None of your setups is light enough to cast it.")
     : `Best on ${best.name}.` + (others.length ? ` Also works on ${others.join(" and ")}.` : "")
-      + (l.sz >= 4 ? " It's too heavy for a spinning rod." : l.sz === 3 && l.loud === 2 ? " Cast it on a medium rod, but troll it on a heavier one: a blade this big pulls hard." : "");
+      + (l.sz >= 4 ? " It's too heavy for a spinning rod." : bigBucktail(l) ? " It's over the half ounce a medium spinning rod is rated for, and a blade this big pulls hard, so keep it off the Fuego." : "");
   const leader = l.t === "jig" || l.t === "soft" ? "Tie it straight to the line or to a short fluorocarbon leader. Go to a 12-inch wire leader if pike keep biting you off."
     : l.id === "wirerig" ? "It's tied on wire already. Clip it to a size 3 ball bearing swivel behind a snap weight."
     : l.t === "harness" ? "Clip it to a size 3 ball bearing swivel, with a snap weight ahead of the swivel."

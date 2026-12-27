@@ -515,7 +515,7 @@ button,.chip,.nav a,summary,.tag{-webkit-user-select:none;user-select:none;-webk
     <ul>
       <li><b>Know how much is out.</b> Your reels have no counter, so mark the line at 50 and 100 feet before the trip, or measure one pull from the reel to the first guide and count pulls.</li>
       <li><b>Baits with a lip</b> (cranks, minnow baits) dive on their own. They get most of their depth in the first 75 feet of line, and more line only adds a few feet. 100 to 120 feet is plenty. The depth on the package is the best number you have.</li>
-      <li><b>Thin line runs a lipped bait deeper.</b> Expect the deep end of the range on the Fuego's 20 lb braid.</li>
+      <li><b>Line thickness changes the depth.</b> Thin line runs a lipped bait deeper. Your 40 lb braid is roughly as thick as the mono most depth charts assume, so expect about the depth on the package, not more.</li>
       <li><b>Baits with no lip</b> (spoons, Mepps, harnesses) stay in roughly the top few feet at trolling speed with 80 to 100 feet out. To get them down, slow down or add a snap weight.</li>
       <li><b>Snap weight, the 50/50 way:</b> let out 50 feet, clip the weight on, let out 50 more. Unclip it when it reaches the rod tip as you fight a fish. Depth depends heavily on speed:</li>
     </ul>
@@ -533,8 +533,10 @@ button,.chip,.nav a,summary,.tag{-webkit-user-select:none;user-select:none;-webk
   <div class="card cheat">
     <h2>Your two rods</h2>
     <ul>
-      <li><b>Fuego:</b> Daiwa Fuego LT3000 spinning reel, 20 lb braid, on the medium spinning rod from the last Canada trip. Jigs, soft plastics, walleye cranks, harnesses, and casting spoons, Aglias and spinnerbaits. A fine pike rod with a wire leader on it.</li>
-      <li><b>Trolling on the Fuego:</b> yes, for the smaller baits: Mepps #3 and #4, the regular spoons, walleye cranks and harnesses, at 2 to 3 mph. Set the drag a little looser than for casting, because the moving boat adds to every hit. Put a ball bearing swivel ahead of the leader so a spinner can't twist the line. Cast the big-bladed bucktails on it, but troll those on the heavy rod.</li>
+      <li><b>Fuego:</b> Daiwa Fuego LT3000 spinning reel with 40 lb braid, on the Shakespeare Catch More Fish walleye rod: 6 ft 6, medium, rated for 6 to 12 lb line and lures of 1/8 to 1/2 oz. Jigs, soft plastics, walleye cranks, harnesses, and casting spoons, Aglias and spinnerbaits up to about half an ounce.</li>
+      <li><b>The rod is the weak link.</b> With 40 lb braid on a rod built for 12 lb line, the line will not break first. Set the drag light, about 3 lb, so a firm pull by hand takes line (a rule of thumb: a quarter of the rod's top line rating). On a snag, point the rod straight at it and pull the line with a gloved hand or a rag. Never heave on it with the rod bent.</li>
+      <li><b>Trolling on the Fuego:</b> yes, for the smaller baits: Mepps #3 and #4, the regular spoons, long minnow baits, walleye cranks and harnesses, at 2 to 3 mph. Keep the drag light, because the moving boat adds to every hit. Put a ball bearing swivel ahead of the leader so a spinner can't twist the line.</li>
+      <li><b>Keep off the Fuego:</b> the big-bladed bucktails (Musky Killer, Mepps #5, the dark bucktail spinner) and the four heaviest baits. A Musky Killer weighs 3/4 oz, half again over what that rod is rated for. They go on the heavy rod.</li>
       <li><b>Heavy rod:</b> Abu 4600 baitcaster, 40 lb braid, on the heavy casting rod. The four heaviest baits (Squeaky Pete, Magnum, Aglia 5 Tandem, the 2-1/4 oz spoon) and long fast trolling passes for big fish.</li>
       <li>Pick the one you are using in the Setup row at the top of the Today tab, and the picks stick to what it can fish. Both uses the two together. Edit there adds another rod and reel.</li>
       <li>Every bait's page says which rod, leader and snap it goes on.</li>
@@ -604,7 +606,7 @@ import { HOT, PH } from "./photos.js";
 import { lureSvg } from "./lure-art.js";
 
 // Bump on every release, together with VERSION in sw.js. Phones only pick up a release when it changes.
-const VERSION = "ttb-v14";
+const VERSION = "ttb-v15";
 // The real site (and a test server) fetches real weather. Anywhere else is a preview and shows made-up sample days.
 const LIVE = /(^|\.)github\.io$/.test(location.hostname) || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const $ = (id) => document.getElementById(id);

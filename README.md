@@ -69,6 +69,10 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 - **New box photo**: save it in `boxes/`, add its tap targets to `HOT` in `photos.js` (percent of the photo: left, top, right, bottom), and add the file to `SHELL` in `sw.js`.
 - **New close-up**: save `thumbs/<lure id>.jpg` (320 by 240), add the id to `PH` in `photos.js` and the file to `SHELL`.
 
+## Tony's spinning rod
+
+The Fuego rides on a Shakespeare Catch More Fish walleye combo rod (label `CMF2WSP66-2M`: 6 ft 6, two piece, medium, 6 to 12 lb line). Retail listings for the combo (model `CMF2WALLEYE`) give its lure rating as 1/8 to 1/2 oz. He runs 40 lb braid on it. So the medium setup stops at about half an ounce: the big-bladed bucktails are heavy-rod only (Mepps lists the Musky Killer at 3/4 oz), and Tips tells him to keep the drag light because the rod, not the line, is now the weak link. The other baits' weights are still not known; sizes are by eye.
+
 ## Where the line-out numbers come from
 
 None of Tony's baits were measured. The app gives ranges by kind of bait and says so on screen.
@@ -84,7 +88,7 @@ None of Tony's baits were measured. The app gives ranges by kind of bait and say
 
 1. `npm test` (the lure list, drawings, photos, picking rules, lakes, and that every file is in the offline list).
 2. `python3 tests/browser/offline.py` (drives the page in headless Chrome with the weather service and the phone's location faked: setup, lakes, rod and reel setups, the day, catches, the log and backup, boxes, weather, prep, airplane mode, Liar's Ruler sharing).
-3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v14` → `ttb-v15`). Phones only pick up a release when it changes.
+3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v15` → `ttb-v16`). Phones only pick up a release when it changes.
 4. Push to `main`.
 
 ## Not checked yet
