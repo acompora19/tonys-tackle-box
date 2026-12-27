@@ -547,7 +547,13 @@ export function cleanLog(a) {
   return a.filter((e) => e && typeof e === "object" && ids.has(e.id) && Number.isFinite(e.t)).slice(-500).map((e) => ({
     id: e.id, t: e.t, sp: ok(e.sp, ["p", "w"]), light: ok(e.light, ["bright", "mid", "low"]), water: ok(e.water, ["clear", "stained"]),
     sky: ok(e.sky, ["sunny", "mixed", "overcast", "rain"]), wind: ok(e.wind, ["calm", "light", "breezy", "strong"]), trend: ok(e.trend, ["steady", "falling", "rising"]),
-    lake: txt(e.lake, 60), len: Number.isFinite(e.len) && e.len > 0 && e.len < 100 ? Math.round(e.len * 4) / 4 : null, who: txt(e.who, 20), note: txt(e.note, 100) }));
+    lake: txt(e.lake, 60), len: Number.isFinite(e.len) && e.len > 0 && e.len < 100 ? Math.round(e.len * 4) / 4 : null, who: txt(e.who, 20), note: txt(e.note, 100),
+    at: cleanAt(e.at), acc: Number.isFinite(e.acc) && e.acc >= 0 && e.acc < 100000 ? Math.round(e.acc) : null }));
+}
+/** A position as [lat, lon] to five decimals (about a yard), or null. */
+export function cleanAt(a) {
+  if (!Array.isArray(a) || a.length !== 2 || !a.every((v) => typeof v === "number" && Number.isFinite(v)) || Math.abs(a[0]) > 90 || Math.abs(a[1]) > 180) return null;
+  return [Math.round(a[0] * 1e5) / 1e5, Math.round(a[1] * 1e5) / 1e5];
 }
 /** A new log entry for a fish caught on a lure in conditions c (a block), or with no conditions known. */
 export function logEntry(id, t, c, water, sp, lake) {
@@ -567,6 +573,90 @@ export function catchSummary(log) {
   return { total: log.length, pike: log.filter((e) => e.sp === "p").length, walleye: log.filter((e) => e.sp === "w").length,
     biggest: sized.length ? sized.reduce((m, e) => (e.len > m.len ? e : m)) : null, baits: count(log, (e) => e.id).map(([id, n]) => ({ id, n })), lakes };
 }
+
+/**
+ * What this lake has given up before, for the lake card: {today: {n, baits}, last: {t, n, baits, sky}} with either part null.
+ * "last" is the most recent earlier day with a fish here. dayKey turns a time into a day label (the page passes the phone's own date).
+ */
+export function lakeHistory(log, lake, now, dayKey = (t) => new Date(t).toISOString().slice(0, 10)) {
+  const mine = log.filter((e) => e.lake && e.lake === lake); if (!mine.length) return { today: null, last: null };
+  const top = (list) => { const m = new Map(); for (const e of list) m.set(e.id, (m.get(e.id) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([id, n]) => ({ id, n })); };
+  const day = dayKey(now), todays = mine.filter((e) => dayKey(e.t) === day), before = mine.filter((e) => dayKey(e.t) !== day && e.t < now);
+  let last = null;
+  if (before.length) {
+    const t = Math.max(...before.map((e) => e.t)), that = before.filter((e) => dayKey(e.t) === dayKey(t)), skies = new Map();
+    for (const e of that) if (e.sky) skies.set(e.sky, (skies.get(e.sky) || 0) + 1);
+    last = { t, n: that.length, baits: top(that), sky: skies.size ? [...skies.entries()].sort((a, b) => b[1] - a[1])[0][0] : null };
+  }
+  return { today: todays.length ? { n: todays.length, baits: top(todays) } : null, last };
+}
+
+/* ---------- where the fish came from ---------- */
+const RAD = Math.PI / 180, EARTH_M = 6371000;
+/** From one [lat, lon] to another: {m: metres, deg: compass bearing to head on, 0 = north}. */
+export function wayTo(from, to) {
+  const a = cleanAt(from), b = cleanAt(to); if (!a || !b) return null;
+  const p1 = a[0] * RAD, p2 = b[0] * RAD, dl = (b[1] - a[1]) * RAD, h = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  const deg = Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) / RAD;
+  return { m: 2 * EARTH_M * Math.asin(Math.min(1, Math.sqrt(h))), deg: (deg + 360) % 360 };
+}
+/** A distance in plain words: feet when close, yards out to a fifth of a mile, then miles. */
+export function distWords(m) {
+  const ft = m * 3.28084;
+  if (ft < 30) return "right here";
+  if (ft < 300) return Math.round(ft / 10) * 10 + " ft";
+  if (m < 322) return Math.round(m * 1.09361 / 10) * 10 + " yd";
+  const mi = m / 1609.344; return (mi < 10 ? Math.round(mi * 10) / 10 : Math.round(mi)) + " mi";
+}
+export const COMPASS8 = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+export const compass8 = (deg) => COMPASS8[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+const BARS = [[15.24, "50 ft"], [30.48, "100 ft"], [76.2, "250 ft"], [152.4, "500 ft"], [304.8, "1,000 ft"], [402.336, "1/4 mi"], [804.672, "1/2 mi"], [1609.344, "1 mi"], [3218.688, "2 mi"], [8046.72, "5 mi"], [16093.44, "10 mi"]];
+/**
+ * Lay positions out as a north-up picture w by h with pad round the edge. No map tiles, so it works with no signal.
+ * pts: [[lat, lon], ...]. Returns {xy: [[x, y], ...] in the same order, mPerPx, bar: {px, label}}. One point, or points
+ * very close together, still get at least 150 metres of view so the picture isn't one dot blown up.
+ */
+export function plotSpots(pts, w = 320, h = 240, pad = 26) {
+  const ok = pts.map(cleanAt); if (!ok.length || ok.some((p) => !p)) return null;
+  const lat0 = ok.reduce((a, p) => a + p[0], 0) / ok.length, lon0 = ok.reduce((a, p) => a + p[1], 0) / ok.length, kx = Math.cos(lat0 * RAD) * EARTH_M * RAD, ky = EARTH_M * RAD;
+  const m = ok.map((p) => [(p[1] - lon0) * kx, (p[0] - lat0) * ky]);
+  const minX = Math.min(...m.map((q) => q[0])), maxX = Math.max(...m.map((q) => q[0])), minY = Math.min(...m.map((q) => q[1])), maxY = Math.max(...m.map((q) => q[1]));
+  const mPerPx = Math.max((maxX - minX) / (w - 2 * pad), (maxY - minY) / (h - 2 * pad), 150 / (Math.min(w, h) - 2 * pad));
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const bar = [...BARS].reverse().find(([len]) => len / mPerPx <= w * 0.4) || BARS[0];
+  return { xy: m.map((q) => [Math.round((w / 2 + (q[0] - cx) / mPerPx) * 10) / 10, Math.round((h / 2 - (q[1] - cy) / mPerPx) * 10) / 10]), mPerPx, bar: { px: Math.round(bar[0] / mPerPx * 10) / 10, label: bar[1] } };
+}
+/** Whether "you are here" belongs in the picture: only when it wouldn't squash the fish into one corner. */
+export function hereInView(pts, here) {
+  const a = cleanAt(here), ok = pts.map(cleanAt).filter(Boolean); if (!a || !ok.length) return false;
+  const c = [ok.reduce((s, p) => s + p[0], 0) / ok.length, ok.reduce((s, p) => s + p[1], 0) / ok.length];
+  const span = Math.max(...ok.map((p) => wayTo(c, p).m));
+  return wayTo(c, a).m <= Math.max(1200, span * 4);
+}
+
+/* ---------- how much line out ---------- */
+// Rules of thumb, not measurements of these baits. Where they come from is in the README. The page says so wherever it shows them.
+export const LINE_ANGLE = [[45, 0.7], [30, 0.5], [15, 0.25]];
+export const SNAP_3OZ = [[1, "28 to 30 ft"], [1.5, "24 to 28 ft"], [2, "20 to 24 ft"]];
+const LIP_RUNS = { top: "on top", shallow: "roughly 3 to 6 ft down", mid: "roughly 6 to 12 ft down", deep: "roughly 10 to 20 ft down", any: "roughly 6 to 12 ft down" };
+const LIP_LEAD = { top: "60 to 80 ft", shallow: "80 to 120 ft", mid: "100 to 120 ft", deep: "100 to 150 ft", any: "100 to 120 ft" };
+/**
+ * How much line to let out when trolling a bait: {kind: "lip" | "nolip" | "rig", lead, runs, deeper, short} or null for a bait
+ * that isn't trolled. short is one line for a pick; the rest is for the bait's page.
+ */
+export function lineOut(l) {
+  if (!l || l.tool || !String(l.m).includes("t")) return null;
+  if (l.t === "harness") return { kind: "rig", lead: "About one and a half times the depth, with the line running back at about 45°.", runs: "Right along the bottom.", deeper: "Add weight until it ticks bottom now and then, then stop. With snap weights, 50 ft out, clip the weight on, then 50 more: a 3 oz weight runs about 28 to 30 ft down at 1 mph.", short: "Weight it to tick bottom · line at 45°" };
+  if (l.t === "crank" || l.t === "minnow") {
+    const d = LIP_RUNS[l.d] ? l.d : "mid";
+    return { kind: "lip", lead: LIP_LEAD[d] + ".", runs: cap1(LIP_RUNS[d]) + " on its own. It gets most of that in the first 75 ft of line; more line only adds a few feet. The depth printed on its package is the better number.", deeper: "For about a third more depth, clip a 1 oz snap weight on 20 ft ahead of it.", short: `Line out ${LIP_LEAD[d]} · ${LIP_RUNS[d].replace("roughly ", "")}` };
+  }
+  const heavy = l.sz >= 3;
+  if (heavy && l.d === "deep") return { kind: "nolip", lead: "80 to 100 ft.", runs: "Deeper than your other baits without a lip, because it sinks. Slower and more line take it down; watch the line angle.", deeper: "Slow down first. Past that, use a snap weight: 50 ft out, clip the weight on, then 50 more.", short: "Line out 80 to 100 ft · sinks" };
+  return { kind: "nolip", lead: "80 to 100 ft.", runs: heavy ? "Shallow, though deeper than your lighter baits. It has no lip, so its own weight and your speed set the depth: slower and more line run it deeper." : "Roughly the top few feet at trolling speed. It has no lip, so it won't dive on its own.",
+    deeper: "Use a snap weight: 50 ft out, clip the weight on, then 50 more. A 3 oz weight runs about 20 to 24 ft down at 2 mph. A lighter weight or a faster boat runs shallower.", short: heavy ? "Line out 80 to 100 ft · runs shallow" : "Line out 80 to 100 ft · top few feet" };
+}
+const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /* ---------- backup file ---------- */
 /** Everything worth keeping, as one object to save as a file. Forecasts are left out: they are fetched again. */
@@ -642,6 +732,7 @@ export const PREP = [
   { id: "fix-orange-spoon", g: "fix", t: "Clean the rust off the plain side of the orange and nickel spoon and check its hook.", lure: "orange-spoon" },
   { id: "fix-big-willow", g: "fix", t: "Check the wire and the hook on the big willow-blade spinnerbait. It's tarnished.", lure: "big-willow" },
   { id: "fix-snaps", g: "fix", t: "Close every snap on the 12-inch leaders. Set aside any that don't close firmly.", lure: "leaders12" },
+  { id: "fix-linemark", g: "fix", t: "Mark the line on both reels at 50 and 100 feet with a permanent marker, so you know how much is out when trolling." },
   { id: "fix-kinks", g: "fix", t: "Run your fingers down each 36-inch steel leader. Throw out any with a kink.", lure: "leaders" },
   { id: "fix-hookbox", g: "fix", t: "Print the hook box and move the spare hooks into it.", lure: "hooks" },
   { id: "buy-titanium", g: "buy", t: "Titanium leaders, heavier than the steel ones." },

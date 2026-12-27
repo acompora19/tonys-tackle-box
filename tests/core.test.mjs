@@ -1,6 +1,6 @@
 // Checks for tackle-core.js and the files the offline copy needs. Run with: node tests/core.test.mjs
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodFits, rodOf, rigFor, cleanStock, CLASSES, DEFAULT_SETUPS, classFits, cleanSetups, bestSetup, catchSummary, packBackup, readBackup, mergeCatches, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
+import { BOXES, LURES, LAKES, PREP, PREP_GROUPS, RODS, ROD_WORD, rodFits, rodOf, rigFor, cleanStock, CLASSES, DEFAULT_SETUPS, classFits, cleanSetups, bestSetup, catchSummary, packBackup, readBackup, mergeCatches, cleanAt, lakeHistory, wayTo, distWords, compass8, plotSpots, hereInView, lineOut, LINE_ANGLE, SNAP_3OZ, milesBetween, nearestSpot, parsePlace, coversTo, lureById, blocksFromPack, dayStarts, eyeBlock, activity, score, picks, spreadPicks, planLine, cleanTally, cleanLog, logEntry, cleanPrep, samplePack, localMidnight, trendOf } from "../tackle-core.js";
 import { packForecast, HOUR } from "../weather-core.js";
 import { HOT, PH } from "../photos.js";
 import { ART, artPieces, lureSvg } from "../lure-art.js";
@@ -151,6 +151,49 @@ ok(PREP_GROUPS.every(([g]) => PREP.some((p) => p.g === g)), "every trip list gro
   ok(m.stock.jigs.s === "low" && m.stock["rw-spoon"].s === "out" && m.prep.done["buy-line"] && m.prep.done["buy-rod"] && m.prep.mine.map((x) => x.t).join() === "Bug spray,Net", "this phone's marks win, and the backup fills the gaps");
   ok(mergeCatches({ ...cur, log: m.log, tally: m.tally }, bak).added === 0, "merging the same backup again adds nothing");
   ok(readBackup("not json") === null && readBackup('{"app":"other","v":1}') === null && readBackup('{"app":"tonys-tackle-box","v":2}') === null, "anything that isn't one of our backups is turned down");
+}
+
+// where a fish was caught, the dot picture, and the way back to a spot
+{
+  ok(cleanAt([47.9912345, -84.7712345]).join() === "47.99123,-84.77123" && cleanAt([91, 0]) === null && cleanAt([0, 181]) === null && cleanAt("47,-84") === null && cleanAt([1]) === null && cleanAt([NaN, 2]) === null, "a position is kept to five decimals and a bad one is dropped");
+  const c = eyeBlock({ time: "day", sky: "overcast", wind: "light", trend: "steady" });
+  const L = cleanLog([{ ...logEntry("mepps-ft", 1000, c, "stained", "p", "Knife Lake"), at: [48.3401234, -85.0512345], acc: 6.4 }, { ...logEntry("harness", 2000, c, "stained", "w", "Knife Lake"), at: [200, 5], acc: -3 }]);
+  ok(L[0].at.join() === "48.34012,-85.05123" && L[0].acc === 6 && L[1].at === null && L[1].acc === null, "a fish keeps its spot and how sure the phone was; a bad spot is dropped");
+  const bak = readBackup(JSON.stringify(packBackup({ tally: {}, log: L, stock: {}, prep: {}, setups: DEFAULT_SETUPS, spots: [], lakeNotes: {}, lakeWater: {} }, 5)));
+  ok(bak.log[0].at.join() === "48.34012,-85.05123" && mergeCatches({ tally: {}, log: [], stock: cleanStock({}), prep: cleanPrep({}) }, bak).log[0].at.join() === "48.34012,-85.05123", "spots go into a backup and come back out");
+  const n = wayTo([48, -85], [48.01, -85]), e = wayTo([48, -85], [48, -84.99]), sw = wayTo([48, -85], [47.99, -85.015]);
+  ok(Math.abs(n.m - 1112) < 2 && n.deg === 0 && Math.abs(e.m - 744) < 3 && Math.abs(e.deg - 90) < 0.1 && compass8(sw.deg) === "southwest" && wayTo([48, -85], null) === null, "distance and heading between two spots");
+  ok(distWords(3) === "right here" && distWords(60) === "200 ft" && distWords(200) === "220 yd" && distWords(900) === "0.6 mi" && distWords(30000) === "19 mi", "a distance reads as feet, then yards, then miles");
+  ok(compass8(0) === "north" && compass8(44) === "northeast" && compass8(350) === "north" && compass8(-90) === "west" && compass8(202) === "south", "a heading reads as one of eight directions");
+  const W = 320, H = 240, P3 = plotSpots([[47.99, -84.77], [47.992, -84.765], [47.9905, -84.772]], W, H);
+  ok(P3.xy.every(([x, y]) => x >= 25 && x <= W - 25 && y >= 25 && y <= H - 25), "every spot lands inside the picture");
+  ok(P3.xy[1][1] < P3.xy[0][1] && P3.xy[1][0] > P3.xy[0][0] && P3.xy[2][0] < P3.xy[0][0], "north is up and east is right");
+  const d01 = Math.hypot(P3.xy[1][0] - P3.xy[0][0], P3.xy[1][1] - P3.xy[0][1]) * P3.mPerPx;
+  ok(Math.abs(d01 - wayTo([47.99, -84.77], [47.992, -84.765]).m) < 3 && P3.bar.label === "500 ft" && Math.abs(P3.bar.px * P3.mPerPx - 152.4) < 0.5, "the picture is to scale and its bar says so");
+  const P1 = plotSpots([[47.99, -84.77]], W, H);
+  ok(P1.xy[0].join() === "160,120" && P1.mPerPx * (H - 52) >= 149.9 && plotSpots([], W, H) === null && plotSpots([[999, 0]], W, H) === null, "one spot sits in the middle with room around it");
+  ok(hereInView([[47.99, -84.77]], [47.995, -84.77]) && !hereInView([[47.99, -84.77]], [39.86, -82.81]) && !hereInView([], [47.99, -84.77]) && hereInView([[47.99, -84.77], [48.09, -84.77]], [48.2, -84.77]), "you are drawn in only when you are near enough not to squash the picture");
+}
+
+// last time here
+{
+  const c = eyeBlock({ time: "day", sky: "overcast", wind: "light", trend: "steady" }), s2 = eyeBlock({ time: "day", sky: "sunny", wind: "light", trend: "steady" });
+  const D = 86400000, now = 20 * D + 15 * 3600000;
+  const L = cleanLog([logEntry("mepps-ft", 10 * D + 1000, c, "clear", "p", "Knife Lake"), logEntry("harness", 17 * D + 1000, s2, "clear", "w", "Knife Lake"), logEntry("mepps-ft", 17 * D + 2000, s2, "clear", "p", "Knife Lake"), logEntry("mepps-ft", 17 * D + 3000, c, "clear", "p", "Knife Lake"),
+    logEntry("rw-spoon", 19 * D + 1000, c, "clear", "p", "Wawa area"), logEntry("jigs", 20 * D + 5000, c, "clear", "w", "Knife Lake"), logEntry("rw-spoon", 20 * D + 6000, c, "clear", "p", "")]);
+  const h = lakeHistory(L, "Knife Lake", now);
+  ok(h.today.n === 1 && h.today.baits[0].id === "jigs" && h.last.n === 3 && h.last.baits[0].id === "mepps-ft" && h.last.baits[0].n === 2 && h.last.sky === "sunny" && Math.floor(h.last.t / D) === 17, "the lake card gets today's fish and the last day there was one here");
+  const w = lakeHistory(L, "Wawa area", now), none = lakeHistory(L, "Obatanga Park", now);
+  ok(w.today === null && w.last.n === 1 && none.today === null && none.last === null && lakeHistory(L, "", now).last === null, "a lake with nothing today, a lake with nothing at all, and fish with no lake");
+}
+
+// how much line out
+{
+  for (const l of LURES) { const lo = lineOut(l), trolled = !l.tool && String(l.m).includes("t"); ok(trolled ? !!(lo && lo.lead && lo.runs && lo.deeper && lo.short && lo.short.length <= 44) : lo === null, l.id + (trolled ? " says how much line to let out" : " has no trolling line-out")); }
+  ok(lineOut(lureById("minnow-nat")).kind === "lip" && lineOut(lureById("minnow-nat")).short.includes("3 to 6 ft") && lineOut(lureById("flicker")).short.includes("10 to 20 ft") && lineOut(lureById("flicker")).deeper.includes("third"), "lipped baits get a depth range by how deep they dive");
+  ok(lineOut(lureById("mepps-ft")).kind === "nolip" && lineOut(lureById("mepps-ft")).short.includes("top few feet") && lineOut(lureById("mepps-ft")).deeper.includes("snap weight") && lineOut(lureById("diamond-big")).short.includes("sinks") && lineOut(lureById("harness")).kind === "rig" && lineOut(lureById("harness")).short.includes("tick bottom"), "blade baits need weight, the big spoon sinks, and harnesses are weighted to the bottom");
+  ok(LINE_ANGLE.map((r) => r.join()).join(" ") === "45,0.7 30,0.5 15,0.25" && SNAP_3OZ.length === 3 && SNAP_3OZ.every(([mph, d], i) => mph > 0 && /ft$/.test(d) && (i === 0 || mph > SNAP_3OZ[i - 1][0])), "the line angle and snap weight tables");
+  ok(PREP.some((x) => x.id === "fix-linemark" && x.g === "fix"), "marking the line at 50 and 100 feet is on the trip list");
 }
 
 // the offline copy

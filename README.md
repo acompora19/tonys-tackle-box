@@ -50,6 +50,9 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 - **Weather tab**: `renderWx` in `index.html` lays the saved forecast out as weather (small-boat call, next 12 hours, barometer, seven days, light and moon) using the helpers in `weather-core.js`. It makes no requests of its own.
 - **Lake notes**: free text per lake in `P.lakeNotes` (800 characters each), shown on the Today tab whenever that lake is picked.
 - **Setups and rigging**: `CLASSES`, `DEFAULT_SETUPS`, `classFits`, `cleanSetups`, `bestSetup` and `rigFor` in `tackle-core.js`. A setup is a rod and reel pair with a kind (light, medium, medium-heavy, heavy). The Setup row at the top of Today is one choice at a time: a single pair, or Both (All with three or more), and picks keep to what that can fish. Starts with the Fuego on the medium rod and the Abu 4600 on the heavy rod. These fits are rules of thumb.
+- **Mark the spot**: with marking on (Log tab, on by default), Caught one also saves the phone's GPS position on the fish (`at`, `acc` in `ttb.log`). The Log's "Where they bit" card draws one lake's spots as a north-up dot picture with a scale bar and no map underneath (`plotSpots`), and "Show where I am" follows the phone and gives the distance and direction to a spot (`wayTo`, `distWords`, `compass8`). Spots are in the backup file. Nothing is sent anywhere.
+- **Last time here**: the lake card on Today shows today's count and the last day a fish came from that lake, with its top baits (`lakeHistory`).
+- **How much line out**: `lineOut` in `tackle-core.js` gives each trolling bait a lead, a rough running depth and a way to go deeper, by whether it has a lip and how deep it dives. It shows on each line of the trolling spread, on the bait's page and in Tips. These are rules of thumb for the kind of bait, not measurements of Tony's lures; see "Where the line-out numbers come from".
 - **Log and backup**: the Log tab lists every fish from Caught one (lure, species, lake, weather, and optional length, who, note), sums what is working at each lake, and makes or loads a backup file. `catchSummary`, `packBackup`, `readBackup` and `mergeCatches` in `tackle-core.js`. Loading a backup only adds; it never removes or lowers anything.
 - **What's left**: Running low, All gone and Lost one on each bait's page are saved under `ttb.stock`. All gone takes a bait out of the picks; everything marked shows on the restock list under Prep.
 - **Trip list**: the fix, buy, pack and phone jobs are `PREP` in `tackle-core.js`. Ticks and hand-added items are saved on the phone under `ttb.prep`.
@@ -59,15 +62,26 @@ Whether two Home Screen apps from one address share storage on an iPhone is **no
 - **New box photo**: save it in `boxes/`, add its tap targets to `HOT` in `photos.js` (percent of the photo: left, top, right, bottom), and add the file to `SHELL` in `sw.js`.
 - **New close-up**: save `thumbs/<lure id>.jpg` (320 by 240), add the id to `PH` in `photos.js` and the file to `SHELL`.
 
+## Where the line-out numbers come from
+
+None of Tony's baits were measured. The app gives ranges by kind of bait and says so on screen.
+
+- A lipped bait gets most of its depth in the first 75 feet of line and the last few feet in the next 75: In-Fisherman, "Crankbait Vibration for Walleyes" (in-fisherman.com/editorial/crankbait-vibration-for-walleyes/156106).
+- Thin superline runs a crankbait about 20 to 30 percent deeper than 10 lb mono: Game & Fish, "Deep Thinking for Fall Walleyes" (gameandfishmag.com/editorial/deep-thinking-for-fall-walleyes/368058).
+- The 50/50 snap weight method, and a 3 oz weight at 20 to 24 ft at 2 mph, 24 to 28 ft at 1.5 mph, 28 to 30 ft at 1 mph: a forum post quoting the Precision Trolling book (community.walleye.com/central-lake-erie-fishing-reports/2554-trolling-bible.html). The book itself was not checked.
+- A 1 oz snap weight 20 feet ahead of a crankbait adds about a third more depth, and the line-angle shares (45 degrees 0.7, 30 degrees 0.5, 15 degrees 0.25, which is plain geometry for a straight line): community.walleye.com/western-lake-erie-fishing-reports/8989-lure-depth.html.
+- Letting a weight out over known depth until it ticks bottom as the way to make your own chart: community.walleye.com/showthread.php?p=54581.
+- The depth ranges for shallow, medium and deep lipped baits, and "roughly the top few feet" for an unweighted spoon or spinner at 2 to 3 mph, are Claude's general figures for those kinds of bait, not from a source checked for this app. The package depth is better where there is one.
+
 ## Releasing
 
 1. `npm test` (the lure list, drawings, photos, picking rules, lakes, and that every file is in the offline list).
 2. `python3 tests/browser/offline.py` (drives the page in headless Chrome with the weather service and the phone's location faked: setup, lakes, rod and reel setups, the day, catches, the log and backup, boxes, weather, prep, airplane mode, Liar's Ruler sharing).
-3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v11` → `ttb-v12`). Phones only pick up a release when it changes.
+3. Bump `VERSION` in **both** `sw.js` and `index.html` (`ttb-v12` → `ttb-v13`). Phones only pick up a release when it changes.
 4. Push to `main`.
 
 ## Not checked yet
 
-- Anything on a real iPhone: Home Screen install, airplane mode, the location prompt, a pin pasted from Maps.
+- On a real iPhone: the location prompt when Caught one marks a spot, how good the GPS fix is on the water, and following the phone on the spot picture. Tony reported v11 working on his phone (Dec 27, 2026) without saying which parts he tried.
 - The tap targets on the photos were placed by eye.
 - The real weather service has been checked from a desktop browser on the live site, not from the phone.
