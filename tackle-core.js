@@ -329,13 +329,18 @@ export function activity(c) {
 /* ---------- which rod, and how to rig it ---------- */
 // Tony's two setups for the trip. "light" is the spinning rod, "heavy" is the round baitcaster on the heavy rod.
 export const RODS = {
-  light: { name: "Fuego", what: "Daiwa Fuego LT3000 spinning reel, 20 lb braid, on a medium-heavy spinning rod" },
+  light: { name: "Fuego", what: "Daiwa Fuego LT3000 spinning reel, 20 lb braid, on the medium spinning rod from the last Canada trip" },
   heavy: { name: "Heavy rod", what: "Abu 4600 baitcaster, 40 lb braid, on the heavy casting rod" },
 };
-/** Can this rod fish this bait? The spinning rod handles everything but the four heaviest baits. The heavy rod trolls anything and casts the bigger baits, but won't cast a light one. */
-export function rodFits(l, rod) {
+/**
+ * Can this rod fish this bait this way? The spinning rod is a medium: it handles everything but the four heaviest baits, and it
+ * casts the big-bladed bucktails but shouldn't drag them behind the boat all day. The heavy rod trolls anything and casts the
+ * bigger baits, but won't cast a light one. how: troll, cast, jig or any.
+ */
+export function rodFits(l, rod, how) {
   if (!rod || rod === "any" || l.tool) return true;
-  return rod === "light" ? l.sz <= 3 : l.sz >= 3 || l.m.includes("t");
+  if (rod === "light") return l.sz <= 3 && !(how === "troll" && l.sz === 3 && l.loud === 2);
+  return l.sz >= 3 || l.m.includes("t");
 }
 /** "light", "heavy" or "either": the rod a bait belongs on. Tools get null. */
 export function rodOf(l) {
@@ -350,7 +355,9 @@ export function rigFor(l) {
   const r = rodOf(l), pike = l.sp.includes("p");
   const rod = r === "heavy" ? "The heavy rod. It's too heavy to cast or troll on the Fuego."
     : r === "light" ? "The Fuego. It's too light to cast on the heavy rod."
-    : l.sz >= 3 ? "Either rod. The heavy rod holds up better on long trolling passes. The Fuego casts it fine."
+    : l.sz >= 3 && l.loud === 2 ? "Either rod. Cast it on the Fuego. For trolling, put it on the heavy rod: a blade this big pulls hard on a medium rod."
+    : l.sz >= 3 ? "Either rod. It's near the top of what the Fuego's medium rod likes, so the heavy rod is better for long trolling passes."
+    : l.m.includes("t") && (l.m.includes("c") || l.m.includes("j")) ? "The Fuego, cast or trolled. It trolls fine on the heavy rod too."
     : l.m.includes("c") || l.m.includes("j") ? "The Fuego for casting. It trolls fine on the heavy rod too."
     : "Either rod. It's a trolling bait and neither rod minds the weight.";
   const leader = l.t === "jig" || l.t === "soft" ? "Tie it straight to the line or to a short fluorocarbon leader. Go to a 12-inch wire leader if pike keep biting you off."
@@ -391,7 +398,7 @@ export function score(l, c, sp, opts = {}) {
   const how = opts.how || "any", st = opts.water === "stained", cover = opts.cover || "edge", tally = opts.tally || {}, log = opts.log || [];
   if (l.tool || !l.sp.includes(sp)) return null;
   if (opts.out && opts.out[l.id]) return null;           // marked "all gone": nothing left to tie on
-  if (!rodFits(l, opts.rod)) return null;
+  if (!rodFits(l, opts.rod, how)) return null;
   if (how !== "any" && !l.m.includes(how[0])) return null;
   let s = 0; const why = [];
   const cs = l.col === "any" ? 2 : COLOR[c.light + "-" + (st ? "stained" : "clear")][l.col]; s += cs;

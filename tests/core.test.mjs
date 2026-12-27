@@ -110,6 +110,9 @@ ok(PREP_GROUPS.every(([g]) => PREP.some((p) => p.g === g)), "every trip list gro
     ok(spreadPicks(c, sp, 3, { ...base, rod: "light" }).every((p) => p.l.sz <= 3), "Fuego only never picks one of the four heavy baits: " + sp);
     ok(spreadPicks(c, sp, 3, { ...base, rod: "heavy" }).length === 3 && spreadPicks(c, sp, 3, { ...base, rod: "heavy" }).every((p) => rodFits(p.l, "heavy")), "Heavy rod only still fills a trolling spread: " + sp);
   }
+  ok(rodFits(lureById("mepps-ft"), "light", "troll") && rodFits(lureById("mepps-silver"), "light", "troll") && rodFits(lureById("harness"), "light", "troll") && rodFits(lureById("rw-spoon"), "light", "troll"), "the Fuego trolls a Mepps #3, a regular spoon and a harness");
+  ok(!rodFits(lureById("muskykiller"), "light", "troll") && rodFits(lureById("muskykiller"), "light", "cast") && !rodFits(lureById("rw5"), "light", "troll") && rodFits(lureById("minnow-nat"), "light", "troll"), "it casts the big-bladed bucktails but leaves trolling them to the heavy rod");
+  ok(spreadPicks(c, "p", 3, { ...base, rod: "light" }).every((p) => !(p.l.sz === 3 && p.l.loud === 2)), "so a Fuego-only trolling spread has no big-bladed bucktail in it");
   ok(picks(c, "w", 4, { ...base, how: "jig", rod: "heavy" }).length === 0 && picks(c, "w", 4, { ...base, how: "jig", rod: "light" }).length > 0, "jigging is a Fuego job");
   const top = picks(c, "p", 1, { ...base, how: "troll" })[0].l.id;
   ok(picks(c, "p", 3, { ...base, how: "troll", out: { [top]: true } }).every((p) => p.l.id !== top), "a bait marked all gone drops out of the picks");

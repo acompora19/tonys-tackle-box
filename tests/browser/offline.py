@@ -238,7 +238,7 @@ async def main():
             if "Saved on this phone" in await pg.inner_text("#offlineState"): break
             await pg.wait_for_timeout(1000)
         ok("Saved on this phone" in await pg.inner_text("#offlineState"), "every file is saved on the phone")
-        ok(await pg.evaluate('caches.keys()') == ["ttb-v8"], "one cache, named for this app")
+        ok(await pg.evaluate('caches.keys()') == ["ttb-v9"], "one cache, named for this app")
         if SHOTS: await pg.screenshot(path=f"{SHOTS}/4-cheats.png", full_page=True)
         # 5. server gone and browser offline: still opens, photos and forecast still there
         await pg.evaluate('caches.open("lr-v13").then(c=>c.put("x", new Response("keep")))')
